@@ -26,6 +26,7 @@ async function boot(saved={}) {
   });
   const run=code=>vm.runInContext(code,env);
   for(const f of ['text.js','game.js','app.js']) await run(read(f));
+  await run('initialized');
   const tick=(n=1)=>{while(n--) { draws.length=labels.length=0; frame(clock+=20); }};
   const press=(code,repeat=false)=>events.keydown({code,repeat,preventDefault:noop});
   const tap=(...codes)=>codes.forEach(code=>{press(code);events.keyup({code});tick();});
@@ -73,7 +74,7 @@ test('boss practice, invincibility and isolated save',async()=>{
 test('options and key rebinding persist',async()=>{
   const saved={};
   const {tap}=await boot(saved);
-  tap('ArrowUp','Enter','Enter','Enter','Escape');
+  tap('ArrowUp','Enter','Enter','ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter','Escape');
   tap('ArrowDown','Enter','ArrowDown','ArrowDown','Enter','Escape');
   tap('ArrowDown','ArrowDown','Enter','Enter','KeyQ');
   const {run}=await boot(saved);
@@ -109,4 +110,20 @@ test('Cat palette stays fixed across animation, damage, ricochet and boss fire',
   draws.length=0;
   run('game=new CatGame(17);for(let i=0;i<325;i++) game.step();drawGame(game)');
   assert.deepEqual(draws.filter(d=>d[0]==='Bullet.png').map(d=>d[1]),[6,6,6]);
+});
+test('title, field, pause and nested options keep the right scene and soundtrack',async()=>{
+  const {run,tap,tick}=await boot();
+  tap('ArrowDown');
+  assert.equal(run('music'),'Turtle Boy');
+  tap('ArrowUp','Enter','Enter');
+  assert.equal(run('music'),"Let's Get Start");
+  tap('Escape','Enter');
+  assert.equal(run('page'),'options');
+  assert.equal(run('music'),'Pause Theme');
+  const n=run('game.tick');
+  tick(100);
+  assert.equal(run('game.tick'),n);
+  tap('Escape','Escape');
+  assert.equal(run('page'),'game');
+  assert.equal(run('music'),"Let's Get Start");
 });

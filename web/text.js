@@ -21,7 +21,7 @@ const offlineText = {
       "아이템",
       "일시정지"
     ],
-    "press": "키 입력",
+    "press": "새로운 키를 입력",
     "on": "켜짐",
     "off": "꺼짐",
     "back": "뒤로",
@@ -63,7 +63,21 @@ const offlineText = {
       "배경음",
       "효과음"
     ],
-    "lang": "언어"
+    "lang": "언어",
+    "resol": "해상도",
+    "full": "전체화면",
+    "pd": "컨트롤러",
+    "pdTrue": "게임패드",
+    "pdFalse": "마우스/키보드",
+    "inv": "반전",
+    "du": "아래/위",
+    "lr": "왼쪽/오른쪽",
+    "classic": "Mon6 원본 패턴",
+    "sizes": [
+      "512 x 448",
+      "768 x 672",
+      "1024 x 896"
+    ]
   },
   "en": {
     "menu": [
@@ -74,7 +88,7 @@ const offlineText = {
     "locked": "COMING SOON",
     "done": "CLEAR",
     "sound": "SOUND",
-    "language": "ENGLISH",
+    "language": "English",
     "keys": "CONTROLS",
     "reset": "DEFAULT",
     "actions": [
@@ -86,7 +100,7 @@ const offlineText = {
       "ITEM",
       "PAUSE"
     ],
-    "press": "PRESS KEY",
+    "press": "PRESS NEW KEY",
     "on": "ON",
     "off": "OFF",
     "back": "BACK",
@@ -128,6 +142,20 @@ const offlineText = {
       "BGM",
       "SFX"
     ],
-    "lang": "LANGUAGE"
+    "lang": "LANGUAGE",
+    "resol": "RESOLUTION",
+    "full": "FULLSCREEN",
+    "pd": "CONTROLLER",
+    "pdTrue": "GAMEPAD",
+    "pdFalse": "MOUSE/KEYBOARD",
+    "inv": "INVERT",
+    "du": "DOWN/UP",
+    "lr": "LEFT/RIGHT",
+    "classic": "MON6 ORIGINAL",
+    "sizes": [
+      "512 x 448",
+      "768 x 672",
+      "1024 x 896"
+    ]
   }
 };

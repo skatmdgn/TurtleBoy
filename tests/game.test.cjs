@@ -64,7 +64,7 @@ test('bomb drops, pickup and cleanup spare future spawns',()=>{
     g.practice=true;
     step(g,75);
     const m=g.mobs.find(m=>m.carrier);
-    while(m.age<0) g.step();
+    while(!m.entered) g.step();
     g.shots.push({x:m.x,y:m.y,r:2.72,vx:0,vy:0});
     g.step();
     assert.ok(g.item);
@@ -124,4 +124,41 @@ test('boss immunity consumes shots, bomb damage, three lives, victory',()=>{
   win.practice=true;
   for(let i=0;i<5000 && win.active;i++) {win.fire();win.step();}
   assert.deepEqual([win.phase,win.cat.hp,win.shots.length,win.red.length],['clear',0,0,0]);
+});
+test('original 12 waves exhaust the four sides; normal and big lanes start off screen',()=>{
+  for(const random of [()=>.01,()=>.8]) {
+    const g=new Game(0,random);
+    assert.equal(g.sequence.length,12);
+    for(let i=0;i<12;i+=4) assert.equal(new Set(g.sequence.slice(i,i+4).map(r=>r[0].side)).size,4);
+    for(const row of g.sequence) {
+      const {side,size}=row[0],vertical=['top','bottom'].includes(side);
+      assert.equal(row.length,(vertical?256:224)/size);
+      const edge=size===16?16:24;
+      row.forEach((m,i)=>{
+        assert.equal(vertical?m.x:m.y,(i+.5)*size);
+        assert.equal(vertical?m.y:m.x,({top:-edge,bottom:224+edge,left:-edge,right:256+edge})[side]);
+        assert.equal(m.speed,size===16?240:160);
+      });
+    }
+    for(let i=0;i<13000&&g.phase!=='clear';i++) g.step();
+    assert.equal(g.wave,12);
+    assert.equal(g.phase,'clear');
+    assert.equal(g.cat,undefined);
+  }
+});
+test('paired shots inherit both local offsets and signed ten degree rotations',()=>{
+  for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
+    const g=new Game();
+    g.pair({x:128,y:112,a});
+    assert.equal(g.red.length,2);
+    for(const [i,s] of g.red.entries()) {
+      const sign=i?-1:1, x=s.x-128,y=s.y-112;
+      assert.ok(Math.abs(x*Math.cos(a)+y*Math.sin(a)-4.8)<1e-6);
+      assert.ok(Math.abs(x*Math.sin(a)-y*Math.cos(a)-sign*4.8)<1e-6);
+      assert.ok(Math.abs(s.a-a+sign*Math.PI/18)<1e-6);
+      if(!i) continue;
+      const prev={...s};g.projectiles();
+      assert.ok(Math.abs(Math.hypot(s.x-prev.x,s.y-prev.y)-3.2)<1e-6);
+    }
+  }
 });

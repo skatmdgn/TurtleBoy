@@ -1,0 +1,356 @@
+fileFormatVersion: 2
+guid: af8d47878f926fc47ba4459bc91c4259
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7143947704273176408
+    second: Mon 6_0
+  - first:
+      213: 3855606503813333562
+    second: Mon 6_1
+  - first:
+      213: -3273977250178346436
+    second: Mon 6_2
+  - first:
+      213: 6718844779448452822
+    second: Mon 6_3
+  - first:
+      213: -5222925206128318200
+    second: Mon 6_4
+  - first:
+      213: 7518827951078163943
+    second: Mon 6_5
+  - first:
+      213: 872594025873045642
+    second: Mon 6_6
+  - first:
+      213: -7524451930010089898
+    second: Mon 6_7
+  - first:
+      213: -4522201656281278674
+    second: Mon 6_8
+  - first:
+      213: 8392046411803618724
+    second: Mon 6_9
+  - first:
+      213: -3044533274667355662
+    second: Mon 6_10
+  - first:
+      213: 3691519934406909847
+    second: Mon 6_11
+  - first:
+      213: -1800602574399247915
+    second: Mon 5_0
+  - first:
+      213: -8854110498472717023
+    second: Mon 5_1
+  - first:
+      213: -7640732783401591326
+    second: Mon 5_2
+  - first:
+      213: 1446903619153926191
+    second: Mon 5_3
+  - first:
+      213: 867818426184090925
+    second: Mon 5_4
+  - first:
+      213: 7031620968286502272
+    second: Mon 5_5
+  - first:
+      213: -4012903287556577109
+    second: Mon 5_6
+  - first:
+      213: -6032283805003711625
+    second: Mon 5_7
+  - first:
+      213: -2768409445525915144
+    second: Mon 5_8
+  - first:
+      213: -8382794893132535550
+    second: Mon 5_9
+  - first:
+      213: 609324360388567734
+    second: Mon 5_10
+  - first:
+      213: 1926316575285226788
+    second: Mon 5_11
+  - first:
+      213: 7588473106807689910
+    second: Mon5_0
+  - first:
+      213: -5580669060929939720
+    second: Mon5_1
+  - first:
+      213: -5915387121960866115
+    second: Mon5_2
+  - first:
+      213: -33632087445884230
+    second: Mon5_3
+  - first:
+      213: -7066244144712627932
+    second: Mon5_4
+  - first:
+      213: 3159504009921792133
+    second: Mon5_5
+  - first:
+      213: -1936761578727848382
+    second: Mon5_6
+  - first:
+      213: 8190632644611266816
+    second: Mon5_7
+  - first:
+      213: -1369644160224923305
+    second: Mon5_8
+  - first:
+      213: -849556004863352513
+    second: Mon5_9
+  - first:
+      213: 3908036400554144521
+    second: Mon5_10
+  - first:
+      213: 6257368496797783932
+    second: Mon5_11
+  - first:
+      213: 5829257904291515190
+    second: Mon6_0
+  - first:
+      213: 8960836164382150181
+    second: Mon6_1
+  - first:
+      213: -304630885516787071
+    second: Mon6_2
+  - first:
+      213: -4982960635039785850
+    second: Mon6_3
+  - first:
+      213: -491502700818252502
+    second: Mon6_4
+  - first:
+      213: 2855788076521405940
+    second: Mon6_5
+  externalObjects: {}
+  serializedVersion: 11
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  applyGammaDecoding: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 64
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Mon6_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63b0f61ed2fa5e050800000000000000
+      internalID: 5829257904291515190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mon6_1
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 52ec874d3094b5c70800000000000000
+      internalID: 8960836164382150181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mon6_2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 182c829d2dbb5cbf0800000000000000
+      internalID: -304630885516787071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mon6_3
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68cd2ba04b7f8dab0800000000000000
+      internalID: -4982960635039785850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mon6_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2d359fc5e4dd29f0800000000000000
+      internalID: -491502700818252502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mon6_5
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4fdbadeff1cc1a720800000000000000
+      internalID: 2855788076521405940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+  spritePackingTag: 
+  pSDRemoveMatte: 0
+  pSDShowRemoveMatteOption: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

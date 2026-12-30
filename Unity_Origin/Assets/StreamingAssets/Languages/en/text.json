@@ -1,0 +1,94 @@
+[
+  {
+    "id": "op",
+    "txt": "OPTIONS"
+  },
+  {
+    "id": "play",
+    "txt": "GAMEPLAY"
+  },
+  {
+    "id": "aud",
+    "txt": "AUDIO"
+  },
+  {
+    "id": "con",
+    "txt": "CONTROLS"
+  },
+  {
+    "id": "resol",
+    "txt": "RESOLUTION"
+  },
+  {
+    "id": "full",
+    "txt": "FULLSCREEN"
+  },
+  {
+    "id": "lang",
+    "txt": "LANGUAGE"
+  },
+  {
+    "id": "pd",
+    "txt": "CONTROLLER"
+  },
+  {
+    "id": "pdFalse",
+    "txt": "MOUSE/KEYBOARD"
+  },
+  {
+    "id": "pdTrue",
+    "txt": "GAMEPAD"
+  },
+  {
+    "id": "bgm",
+    "txt": "BGM"
+  },
+  {
+    "id": "sfx",
+    "txt": "SFX"
+  },
+  {
+    "id": "du",
+    "txt": "DOWN/UP"
+  },
+  {
+    "id": "lr",
+    "txt": "LEFT/RIGHT"
+  },
+  {
+    "id": "inv",
+    "txt": "INVERT"
+  },
+  {
+    "id": "atk",
+    "txt": "ATK"
+  },
+  {
+    "id": "item",
+    "txt": "ITEM"
+  },
+  {
+    "id": "pau",
+    "txt": "PAUSE"
+  },
+  {
+    "id": "press",
+    "txt": "PRESS NEW KEY"
+  },
+  {
+    "id": "back",
+    "txt": "BACK"
+  },
+  {
+    "id": "de",
+    "txt": "DEFAULT"
+  },
+  {
+    "id": "st",
+    "txt": "START"
+  },
+  {
+    "id": "sel",
+    "txt": "SELECT\n\nSTAGE"
+  }
+]

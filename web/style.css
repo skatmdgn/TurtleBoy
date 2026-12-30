@@ -1,0 +1,24 @@
+@font-face{font-family:Arcade;src:url('../Unity_Origin/Assets/Resources/Fonts/BarcadeBrawlRegular-plYD.ttf')}
+@font-face{font-family:Dot;src:url('../Unity_Origin/Assets/Resources/Fonts/DungGeunMo.ttf')}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at center,#172435,#080c15 74%);color:#c4cbda;display:grid;place-items:center;min-height:100svh;user-select:none;touch-action:none}
+main{width:min(96vw,calc((100svh - 64px)*8/7),1024px);text-align:center}
+canvas{width:100%;display:block;background:black;image-rendering:pixelated;outline:2px solid #394256;box-shadow:0 0 0 7px #101523,0 12px 46px #0009;cursor:pointer}
+#help{margin:22px auto 0;font:16px Dot,monospace;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px}
+b{color:#f8bf00;font-weight:normal}
+#pad{display:none}
+@media(pointer:coarse),(max-width:640px){
+ main{width:min(96vw,calc((100svh - 158px)*8/7))}
+ #help{display:none}
+ #pad{display:flex;align-items:center;justify-content:center;gap:2vw;margin-top:12px}
+ button{background:#313849;border:2px solid #555e71;color:white;width:42px;height:42px;font:bold 16px monospace;touch-action:none}
+ button:active{background:#657390}
+ .cross{display:grid;grid-template-columns:repeat(3,42px);margin-right:auto}
+ [data-btn=up]{grid-column:2}
+ [data-btn=left]{grid-column:1;grid-row:2}
+ [data-btn=right]{grid-column:3;grid-row:2}
+ [data-btn=down]{grid-column:2;grid-row:3}
+ [data-btn=back]{border-radius:16px;height:30px}
+ .round{border-radius:50%;background:#c62848;border-color:#fc6276;width:clamp(38px,13vw,58px);height:clamp(38px,13vw,58px)}
+ [data-btn=fire]{transform:translateY(-13px)}
+}

@@ -1,0 +1,28 @@
+{
+  "ko": {
+    "menu": ["게임 시작", "연습 모드", "설정"],
+    "select": "스테이지 선택", "locked": "개발 예정", "done": "클리어",
+    "sound": "소리", "language": "한국어", "keys": "키 설정", "reset": "기본 키 복원",
+    "actions": ["전진", "후진", "왼쪽 회전", "오른쪽 회전", "사격", "폭탄", "일시정지"],
+    "press": "키 입력", "on": "켜짐", "off": "꺼짐", "back": "돌아가기",
+    "choose": "선택", "ok": "결정", "move": "전후진", "turn": "회전", "click": "클릭",
+    "pause": "일시정지", "resume": "계속하기", "retry": "다시 시작", "quit": "타이틀로",
+    "practice": "연습", "wave": "웨이브", "boss": "보스전", "shield": "무적", "noSave": "연습 결과는 저장되지 않습니다",
+    "life": "목숨", "bomb": "폭탄", "shot": "잔탄", "over": "게임 오버", "clear": "스테이지 클리어",
+    "safe": "첫 반사부터 내 탄도 위험하다!", "missing": "Unity_Origin 리소스를 확인하세요",
+    "names": ["CAT", "DOG", "FROG", "MONKEY", "MOUSE", "SNAKE"]
+  },
+  "en": {
+    "menu": ["START", "PRACTICE", "OPTIONS"],
+    "select": "STAGE SELECT", "locked": "COMING SOON", "done": "CLEARED",
+    "sound": "SOUND", "language": "ENGLISH", "keys": "CONTROLS", "reset": "DEFAULT KEYS",
+    "actions": ["FORWARD", "REVERSE", "TURN LEFT", "TURN RIGHT", "FIRE", "BOMB", "PAUSE"],
+    "press": "PRESS KEY", "on": "ON", "off": "OFF", "back": "BACK",
+    "choose": "SELECT", "ok": "OK", "move": "MOVE", "turn": "TURN", "click": "CLICK",
+    "pause": "PAUSE", "resume": "RESUME", "retry": "RESTART", "quit": "TITLE",
+    "practice": "PRACTICE", "wave": "WAVE", "boss": "BOSS", "shield": "INVINCIBLE", "noSave": "PRACTICE DOES NOT SAVE",
+    "life": "LIFE", "bomb": "BOMB", "shot": "SHOT", "over": "GAME OVER", "clear": "STAGE CLEAR",
+    "safe": "YOUR SHOTS TURN DEADLY ON REBOUND", "missing": "CHECK UNITY_ORIGIN ASSETS",
+    "names": ["CAT", "DOG", "FROG", "MONKEY", "MOUSE", "SNAKE"]
+  }
+}

@@ -6,10 +6,13 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const read=file=>fs.readFileSync(__dirname+'/../web/'+file,'utf8');
 async function boot(saved={}) {
-  const events={};
+  const events={},draws=[],labels=[];
   const noop=()=>{};
   const ctx={save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,
-    fillRect:noop,fillText:noop,drawImage:img=>assert.ok(img.src)};
+    fillRect:noop,fillText:(...args)=>labels.push(args),drawImage:(img,...args)=>{
+      assert.ok(img.src);
+      draws.push([img.src.split('/').pop(),...args]);
+    }};
   let frame,clock=0;
   const canvas={getContext:()=>ctx,addEventListener:(k,f)=>events[k]=f};
   const env=vm.createContext({
@@ -23,11 +26,11 @@ async function boot(saved={}) {
   });
   const run=code=>vm.runInContext(code,env);
   for(const f of ['text.js','game.js','app.js']) await run(read(f));
-  const tick=(n=1)=>{while(n--) frame(clock+=20);};
+  const tick=(n=1)=>{while(n--) { draws.length=labels.length=0; frame(clock+=20); }};
   const press=(code,repeat=false)=>events.keydown({code,repeat,preventDefault:noop});
   const tap=(...codes)=>codes.forEach(code=>{press(code);events.keyup({code});tick();});
   tick();
-  return {run,tap,tick,press};
+  return {run,tap,tick,press,draws,labels};
 }
 test('offline text matches JSON and both locales have all keys',async()=>{
   const {run}=await boot();
@@ -58,7 +61,7 @@ test('title, selection, single fire, pause, retry, clear and reload',async()=>{
 test('boss practice, invincibility and isolated save',async()=>{
   const saved={};
   const {run,tap,tick}=await boot(saved);
-  tap('ArrowDown','Enter','ArrowLeft','ArrowDown','Enter','ArrowDown','Enter');
+  tap('KeyX','ArrowLeft','ArrowDown','Enter','ArrowDown','Enter');
   tick(230);
   assert.equal(run('game.phase'),'boss');
   assert.equal(run('game.practice'),true);
@@ -70,9 +73,40 @@ test('boss practice, invincibility and isolated save',async()=>{
 test('options and key rebinding persist',async()=>{
   const saved={};
   const {tap}=await boot(saved);
-  tap('ArrowUp','Enter','Enter','ArrowDown','Enter','ArrowDown','Enter','Enter','KeyQ');
+  tap('ArrowUp','Enter','Enter','Enter','Escape');
+  tap('ArrowDown','Enter','ArrowDown','ArrowDown','Enter','Escape');
+  tap('ArrowDown','ArrowDown','Enter','Enter','KeyQ');
   const {run}=await boot(saved);
   assert.equal(run('config.keys[0]'),'KeyQ');
   assert.equal(run('config.sound'),false);
   assert.equal(run('config.lang'),'en');
+});
+test('Title.unity logo and buttons, six 24px portraits around the center',async()=>{
+  const {draws,labels,tap}=await boot();
+  assert.deepEqual(draws[0],['Logo.png',53,15]);
+  assert.deepEqual(labels.map(a=>a.slice(0,3)),[
+    ['시작',128,138],['옵션',128,166],['©2021 DONGBO SOFT',128,201]
+  ]);
+  tap('Enter');
+  for(const [name,x,y] of [['Cat',192,104],['Dog',64,104],['Frog',96,168],
+    ['Monkey',160,168],['Mouse',96,40],['Snake',160,40]]) {
+    assert.ok(draws.some(a=>a[0]===name+'.png' && a[5]===x-12 && a[6]===y-12 && a[7]===24 && a[8]===24));
+  }
+  assert.equal(draws.filter(a=>a[0]==='SelectBar.png').length,6);
+});
+test('Cat palette stays fixed across animation, damage, ricochet and boss fire',async()=>{
+  const {run,draws}=await boot();
+  run('start(false); game.fire(); game.shots.push({...game.shots[0],hot:true}); game.fan(game.p,0,1,0)');
+  run("game.mobs=['big','line','hunt','aim'].map(kind=>({age:1,x:20,y:20,size:kind==='big'?32:16,hp:1,kind}))");
+  for(const tick of [0,10]) {
+    draws.length=0;
+    run('game.tick='+tick+';drawGame(game)');
+    const frames=name=>draws.filter(d=>d[0]===name+'.png').map(d=>d.slice(1,3));
+    assert.deepEqual(frames('Mon6'),[[0,0],[0,0]]);
+    for(const name of ['Mon2','Mon4']) assert.deepEqual(frames(name),[[tick?16:0,0]]);
+    assert.deepEqual(frames('Bullet'),[[0,0],[0,0],[6,0]]);
+  }
+  draws.length=0;
+  run('game=new CatGame(17);for(let i=0;i<325;i++) game.step();drawGame(game)');
+  assert.deepEqual(draws.filter(d=>d[0]==='Bullet.png').map(d=>d[1]),[6,6,6]);
 });

@@ -7,7 +7,7 @@ const faces=['Cat','Dog','Frog','Monkey','Mouse','Snake'];
 const actions=['up','down','left','right','fire','bomb','back'];
 const defaults=['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','Escape'];
 const storage='TurtleBoy.v1';
-let config={lang:'ko',sound:true,keys:defaults.slice(),clearCat:false};
+let config={lang:'ko',sound:true,bgm:10,sfx:10,keys:defaults.slice(),clearCat:false};
 try {
   const data=JSON.parse(localStorage.getItem(storage));
   if(data && offlineText[data.lang] && data.keys?.length===7) Object.assign(config,data);
@@ -15,21 +15,29 @@ try {
 function save(){ try {localStorage.setItem(storage,JSON.stringify(config));} catch {} }
 let pack=offlineText, t=pack[config.lang];
 let page='title',cursor=0,game,training=false,shield=false,wave=1,binding=false;
+let lockedUntil=0;
 let running=false,music='',ready=false,buttons=[],time=0;
 const held=new Set();
 const fmt=n=>String(n).padStart(2,'0');
 const key=i=>config.keys[i].replace(/^Key|^Digit/,'').toUpperCase();
-const green='#50e568',gold='#ffbf00',white='#fff',blue='#65cdff';
+const green='#00a800',gold='#f8b800',white='#fcfcfc',blue='#65cdff';
+// Title.unity: selBt0..5, anchored at the center of the 256x224 canvas.
+const stages=[
+  [192,104,'#004058'], [64,104,'#a81000'], [96,168,'#005800'],
+  [160,168,'#503000'], [96,40,'#940084'], [160,40,'#008888']
+];
 
 function play(name) {
   const s=sounds[name];
   if(config.sound && running && s) {
+    s.volume=.055*config.sfx;
     s.currentTime=0;
     s.play().catch(()=>{});
   }
 }
 function track() {
   const next=!config.sound||!running?'':page==='pause'?'Pause Theme':page==='game'?'Turtle Boy':"Let's Get Start";
+  if(next) sounds[next].volume=.038*config.bgm;
   if(next===music) return;
   if(music) sounds[music].pause();
   music=next;
@@ -40,17 +48,23 @@ function help() {
   const hints=page==='game'?
     [[key(0)+'/'+key(1),t.move],[key(2)+'/'+key(3),t.turn],[key(4)+' / '+t.click,t.actions[4]],[key(5),t.bomb],[key(6),t.pause]]:
     [['↑↓←→',t.choose],['ENTER / '+t.click,t.ok],['ESC',t.back]];
+  if(page==='title') hints.push([key(5)+' / B',t.practice]);
   const bar=document.querySelector('#help');
   bar.replaceChildren();
   for(const [k,d] of hints) {
     const span=document.createElement('span'), b=document.createElement('b');
     b.textContent=k;
     span.append(b,' '+d);
+    if(d===t.practice) {
+      span.onclick=()=>input('bomb');
+      span.className='practice';
+    }
     bar.append(span);
   }
 }
 function show(name) {
   page=name;
+  lockedUntil=0;
   binding=false;
   cursor=0;
   buttons=[];
@@ -76,7 +90,9 @@ function rows() {
   switch(page) {
     case 'title': return t.menu;
     case 'select': return [...t.names,t.back];
-    case 'options': return [t.language,t.sound+'  '+toggle(config.sound),t.keys,t.back];
+    case 'options': return [...t.settings,t.back];
+    case 'play': return [t.language,t.back];
+    case 'audio': return [...t.audio,t.sound,t.back];
     case 'keys': return [...t.actions.map((s,i)=>s+'   '+(binding&&i===cursor?t.press:key(i))),t.reset,t.back];
     case 'practice': return ['< '+(wave===17?t.boss:t.wave+' '+fmt(wave))+' >',t.shield+'  '+toggle(shield),t.menu[0],t.back];
     case 'pause': return [t.resume,t.retry,t.quit];
@@ -86,20 +102,27 @@ function rows() {
 function choose(dir=1) {
   play('Decision');
   switch(page) {
-    case 'title': return show(['select','practice','options'][cursor]);
+    case 'title': return show(cursor?'options':'select');
     case 'select':
       if(!cursor) start(false);
       else if(cursor===6) show('title');
-      else play('Cancel');
+      else { lockedUntil=time+1000; play('Cancel'); }
       break;
-    case 'options':
-      if(cursor===0) {
-        config.lang=config.lang==='ko'?'en':'ko';
-        t=pack[config.lang];
-        help();
-      } else if(cursor===1) { config.sound=!config.sound; track(); }
-      else return show(cursor===2?'keys':'title');
-      save();
+    case 'options': return show(['play','audio','keys','title'][cursor]);
+    case 'play':
+      if(cursor) return show('options');
+      config.lang=config.lang==='ko'?'en':'ko';
+      t=pack[config.lang];
+      help();save();
+      break;
+    case 'audio':
+      if(cursor===3) return show('options');
+      if(cursor===2) config.sound=!config.sound;
+      else {
+        const k=cursor?'sfx':'bgm';
+        config[k]=Math.max(0,Math.min(10,config[k]+dir));
+      }
+      track();save();
       break;
     case 'keys':
       if(cursor<7) binding=true;
@@ -129,16 +152,24 @@ function input(a) {
     else if(a==='bomb' && game.bomb()) {play('Decision');complete();}
     return;
   }
+  if(page==='title' && a==='bomb') return show('practice');
   if(a==='back') {
     play('Cancel');
-    show(page==='pause'?'game':page==='keys'?'options':'title');
+    show(page==='pause'?'game':['keys','play','audio'].includes(page)?'options':'title');
   } else if(a==='fire') choose();
   else if(['left','right','up','down'].includes(a)) {
     const d=a==='up'||a==='left'?-1:1;
     if(page==='practice' && cursor===0 && (a==='left'||a==='right')) return choose(d);
     const count=rows().length;
-    const jump=page==='select' && (a==='up'||a==='down') && cursor<6 ? 3:1;
-    cursor=(cursor+d*jump+count)%count;
+    if(page==='audio' && cursor<2 && (a==='left'||a==='right')) return choose(d);
+    if(page==='select') {
+      const links={
+        up:[5,4,1,0,2,3,2],down:[3,2,6,6,1,0,4],
+        left:[1,0,1,2,1,4,2],right:[1,0,3,0,5,0,3]
+      };
+      cursor=links[a][cursor];
+      lockedUntil=0;
+    } else cursor=(cursor+d+count)%count;
     play('Cursor');
   }
 }
@@ -171,6 +202,10 @@ canvas.addEventListener('pointerdown',e=>{
   const hit=buttons.find(b=>Math.abs(x-b.x)<b.w/2 && Math.abs(y-b.y)<b.h/2);
   if(hit) {
     cursor=hit.i;
+    if(page==='audio' && cursor<2) {
+      config[cursor?'sfx':'bgm']=Math.max(0,Math.min(10,Math.round((x-68)/12)));
+      track();save();play('Cursor');return;
+    }
     if(page==='practice' && !cursor && x<128) return input('left');
     input('fire');
   }
@@ -233,34 +268,62 @@ function menu(y,gap,size=12) {
     buttons.push({i,x:128,y:cy,w:192,h:gap});
   });
 }
+// Unity UI coordinates below include the original RectTransform pivots.
+function option(i,str,x,y,width,size=12) {
+  label(str,x,y,white,size,width);
+  if(cursor===i) art('Highlight',x-width/2-16,y,8);
+  buttons.push({i,x,y,w:width+20,h:18});
+}
 function menus() {
-  stars(Math.floor(time/50)%240);
   if(page==='title') {
-    ctx.drawImage(images.Logo,46,10);
-    art('Tboy',128,116+Math.round(Math.sin(time/320)*2),16,24,0,0,16,24);
-    menu(145,21,13);
-    label(t.safe,128,213,blue,8);
+    ctx.drawImage(images.Logo,53,15);
+    option(0,t.menu[0],128,138,70);
+    option(1,t.menu[1],128,166,70);
+    label(t.copyright,128,201,white,10,150);
   } else if(page==='select') {
-    label(t.select,128,18,gold,14);
-    faces.forEach((f,i)=>{
-      const x=50+i%3*78, y=i<3?59:147;
-      if(cursor===i) ctx.drawImage(images.SelectBar,x-24,y-24);
-      ctx.globalAlpha=i===0||i===cursor?1:.42;
-      art(f,x,y,32,32,Math.floor(time/350)%2);
-      ctx.globalAlpha=1;
-      label(t.names[i],x,y+31,i===cursor?gold:i===0?white:'#8494ae',9);
-      buttons.push({x,y:y+6,w:64,h:64,i});
+    stages.forEach(([x,y,color],i)=>{
+      // Tint just the opaque white border of SelectBar, keeping its black center.
+      ctx.drawImage(images.SelectBar,x-24,y-24);
+      ctx.globalCompositeOperation='multiply';
+      rect(x-24,y-24,48,48,color);
+      ctx.globalCompositeOperation='source-over';
+      if(cursor===i) ctx.drawImage(images.SelectHighlight,x-24,y-24);
+      if(i===0 && config.clearCat) label(t.done,x,y,gold,9,44);
+      else art(faces[i],x,y,24);
+      buttons.push({x,y,w:48,h:48,i});
     });
-    label(cursor>0&&cursor<6?t.locked:config.clearCat?t.done:'',128,105,green);
-    label(t.back,128,207,cursor===6?gold:white);
-    buttons.push({x:128,y:207,w:140,h:24,i:6});
-  } else if(page==='keys') {
-    label(t.keys,128,15,green,13);
-    menu(39,21,10);
-  } else {
-    label(page==='options'?t.menu[2]:t.menu[1],128,37,green,16);
+    const lines=(time<lockedUntil?t.locked:t.select).split('\n');
+    lines.forEach((line,i)=>label(line,128,104+(i-(lines.length-1)/2)*14,white,12,70));
+    option(6,t.back,128,208,30,8);
+  } else if(page==='practice') {
+    label(t.practice,128,37,white,16);
     menu(80,29);
-    if(page==='practice') label(t.noSave,128,204,blue,8);
+    label(t.noSave,128,204,white,8);
+  } else {
+    label(t.menu[1],128,18,white,14,74);
+    if(page==='options') {
+      t.settings.forEach((s,i)=>option(i,s,128,72+i*40,i===1?46:74));
+    } else if(page==='play') {
+      label(t.lang,128,112);
+      option(0,t.language,128,126,48,9);
+    } else if(page==='audio') {
+      t.audio.forEach((s,i)=>{
+        const y=94+54*i;
+        label(s,128,y-16);
+        rect(68,y-1,120,3,white);
+        rect(65+12*config[i?'sfx':'bgm'],y-5,6,11,gold);
+        if(cursor===i) art('Highlight',52,y,8);
+        buttons.push({i,x:128,y,w:132,h:20});
+      });
+      option(2,t.sound+'  '+(config.sound?t.on:t.off),128,179,84,10);
+    } else if(page==='keys') {
+      [[72,48],[184,48],[72,86],[184,86],[72,124],[184,124],[128,162]].forEach(([x,y],i)=>{
+        label(t.actions[i],x,y,white,10,88);
+        option(i,binding&&cursor===i?t.press:key(i),x,y+14,74,8);
+      });
+      option(7,t.reset,203,208,52,8);
+    }
+    option(rows().length-1,t.back,128,208,30,8);
   }
 }
 function drawGame(g) {
@@ -271,7 +334,9 @@ function drawGame(g) {
     const blink=Math.floor(m.age*10)%2===0;
     if(m.age<0) ctx.globalAlpha=blink?.65:.25;
     const name=m.kind==='hunt'?'Mon2':m.kind==='aim'?'Mon4':'Mon6';
-    art(name,m.x,m.y,m.size,m.size,Math.floor(g.tick/10)%2,m.size===32&&m.hp===1?16:0);
+    // Mon6 has one cell per palette. Mon2/4 have two frames per palette.
+    const frame=name==='Mon6'?0:Math.floor(g.tick/10)%2;
+    art(name,m.x,m.y,m.size,m.size,frame);
     if(m.carrier && blink) ctx.drawImage(images.SelectHighlight,Math.round(m.x)-11,Math.round(m.y)-11,22,22);
     ctx.globalAlpha=1;
   }
@@ -285,8 +350,8 @@ function drawGame(g) {
     if(c.tx<c.x0) ctx.scale(-1,1);
     art('Cat',0,0,64,64,Math.floor(g.tick/10)%2);
     ctx.restore();
-    rect(48,17,160,3,'#442030');
-    rect(48,17,c.hp*8,3,c.hp<=10?'#ff4254':green);
+    rect(48,17,160,3,stages[0][2]);
+    rect(48,17,c.hp*8,3,white);
   }
   ctx.save();
   ctx.translate(Math.round(g.p.x),Math.round(g.p.y));
@@ -294,14 +359,9 @@ function drawGame(g) {
   if(g.inv%8>3) ctx.globalAlpha=.35;
   art('Tboy',0,0,16,24,0,0,16,24);
   ctx.restore();
-  for(const s of [...g.shots,...g.red]) {
-    const x=Math.round(s.x),y=Math.round(s.y);
-    if(s.hot===false) art('Bullet',x,y,6,6,0,0,6,6);
-    else {
-      const color=s.hot?gold:'#ff3048';
-      rect(x-2,y-3,4,6,color);rect(x-3,y-2,6,4,color);rect(x-1,y-1,2,2,white);
-    }
-  }
+  // Tboy_Bullet = Bullet_0 even after reflection. Mon6_Bullet = Bullet_1.
+  for(const s of g.shots) art('Bullet',s.x,s.y,6,6,0,0,6,6);
+  for(const s of g.red) art('Bullet',s.x,s.y,6,6,1,0,6,6);
   label(t.life+' '+g.lives,32,8,green,9,60);
   label(t.bomb+' '+g.bombs,96,8,blue,9,60);
   label(t.shot+' '+fmt(16-g.shots.length),164,8,g.blocked?'#ff4254':g.shots.length===16?gold:white,9,65);
@@ -342,7 +402,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 async function init() {
-  const files=['Logo','Space','SelectBar','SelectHighlight','Bullet','Player/Tboy','Player/Pow1',
+  const files=['Logo','Space','Highlight','SelectBar','SelectHighlight','Bullet','Player/Tboy','Player/Pow1',
     'Enemies/Mon2','Enemies/Mon4','Enemies/Mon6',...faces.map(f=>'Enemies/Boss/'+f)];
   for(const name of ['Decision','Cursor','Cancel','Shoot',"Let's Get Start",'Turtle Boy','Pause Theme']) {
     const music=['Turtle Boy','Pause Theme',"Let's Get Start"].includes(name);

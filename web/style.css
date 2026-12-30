@@ -1,9 +1,9 @@
 @font-face{font-family:Arcade;src:url('../Unity_Origin/Assets/Resources/Fonts/BarcadeBrawlRegular-plYD.ttf')}
 @font-face{font-family:Dot;src:url('../Unity_Origin/Assets/Resources/Fonts/DungGeunMo.ttf')}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at center,#172435,#080c15 74%);color:#c4cbda;display:grid;place-items:center;min-height:100svh;user-select:none;touch-action:none}
+body{margin:0;background:#000;color:#c4cbda;display:grid;place-items:center;min-height:100svh;user-select:none;touch-action:none}
 main{width:min(96vw,calc((100svh - 64px)*8/7),1024px);text-align:center}
-canvas{width:100%;display:block;background:black;image-rendering:pixelated;outline:2px solid #394256;box-shadow:0 0 0 7px #101523,0 12px 46px #0009;cursor:pointer}
+canvas{width:100%;display:block;background:black;image-rendering:pixelated;cursor:pointer}
 #help{margin:22px auto 0;font:16px Dot,monospace;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px}
 b{color:#f8bf00;font-weight:normal}
 #pad{display:none}
@@ -22,3 +22,4 @@ b{color:#f8bf00;font-weight:normal}
  .round{border-radius:50%;background:#c62848;border-color:#fc6276;width:clamp(38px,13vw,58px);height:clamp(38px,13vw,58px)}
  [data-btn=fire]{transform:translateY(-13px)}
 }
+.practice{cursor:pointer}

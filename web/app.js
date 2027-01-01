@@ -523,7 +523,7 @@ function drawGame(g) {
     drawBoss(c);
     ctx.restore();
     rect(48,17,160,3,stages[0][2]);
-    rect(48,17,c.hp*8,3,white);
+    rect(48,17,Math.round(160*c.hp/c.maxHp),3,white);
   }
   ctx.save();
   ctx.translate(Math.round(g.p.x),Math.round(g.p.y));
@@ -535,7 +535,8 @@ function drawGame(g) {
   for(const s of g.shots) art('Bullet',s.x,s.y,6,6,0,0,6,6);
   for(const s of g.red) art('Bullet',s.x,s.y,6,6,1,0,6,6);
   if(page==='game') {
-    label(t.life+' '+g.lives,32,8,white,9,60);
+    label(t.life+' '+g.lives,32,8,g.recovery?gold:white,9,60);
+    if(g.recovery) label('+1',32,20,gold,8,28,true);
     label(t.bomb+' '+g.bombs,96,8,white,9,60);
     label(t.shot+' '+fmt(16-g.shots.length),164,8,g.blocked||g.shots.length===16?gold:white,9,65);
     label(g.cat?t.names[0]:fmt(Math.max(1,g.wave))+'/16',226,8,white,9,52);

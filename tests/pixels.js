@@ -92,7 +92,7 @@ async function checkPixels() {
         if(['top','bottom'].includes(m.side)) m.y=112; else m.x=128;
         m.age=1;
         blank();drawMob(g,m);
-        compare(m.side,m.x-m.r,m.y-m.r,m.size,m.size,(i,j)=>{
+        compare(m.side,m.x-m.size/2,m.y-m.size/2,m.size,m.size,(i,j)=>{
           const u=Math.floor(i*16/(scale*m.size)),v=Math.floor(j*16/(scale*m.size));
           const [x,y]={top:[u,v],bottom:[15-u,15-v],left:[15-v,u],right:[v,15-u]}[m.side];
           return rgba(refs.Mon6,x,y);

@@ -1,6 +1,7 @@
 'use strict';
 // Simulation runs at 50 Hz. Coordinates and velocities use pixels and seconds.
 const CatGame = (() => {
+  const catHp=16;
   const dt = .02, rad = Math.PI / 180;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const contact = (a,b) => (a.x-b.x)**2 + (a.y-b.y)**2 <= (a.r+b.r)**2;
@@ -11,27 +12,27 @@ const CatGame = (() => {
   };
   // Each row: behavior, entry side, count, Unity speed, spacing, carrier, start delay.
   const waves = [
-    [['line','top',8,6]],
-    [['line','left',9,7]],
-    [['big','top',5,5,.65]],
-    [['hunt','top',4,3.5,.6]],
-    [['line','bottom',10,7]],
-    [['aim','top',5,5,.55,true]],
-    [['pair','right',6,8,.55]],
-    [['hunt','left',5,4,.45]],
-    [['line','top',16,9]],
-    [['line','right',8,8],['aim','top',3,5,.5,false,1.4]],
-    [['big','bottom',6,6,.65]],
-    [['line','left',7,8],['line','right',7,8,0,false,1.1]],
-    [['hunt','right',4,4,.55],['aim','top',4,6,.6,true,1]],
-    [['line','top',8,10],['line','left',7,10,0,false,.9]],
-    [['pair','bottom',8,8,.55]],
-    [['line','top',10,10],['hunt','left',3,4,.55,false,1],['aim','right',3,6,.65,false,2]]
+    [['line','top',4,5]],
+    [['line','left',4,5]],
+    [['big','top',3,4,.75]],
+    [['hunt','top',2,3,.9,true]],
+    [['line','bottom',5,5]],
+    [['aim','top',3,5,.8]],
+    [['pair','right',3,6,.85]],
+    [['hunt','left',3,3.5,.8,true]],
+    [['line','top',7,7]],
+    [['line','right',4,6],['aim','top',2,5,.85,false,1.8]],
+    [['big','bottom',3,4.5,.8]],
+    [['line','left',5,7],['line','right',4,7,0,false,1.55]],
+    [['hunt','right',2,3.5,.85],['aim','top',3,5,.8,true,1.5]],
+    [['line','top',6,8],['line','left',4,7,0,false,1.35]],
+    [['pair','bottom',4,6,.85]],
+    [['line','top',6,8],['hunt','left',2,4,.8,false,1.3],['aim','right',2,5,.9,false,2.6]]
   ];
   function row([kind,side,count,speed,spacing=0,drop=false,delay=0]) {
     const size = kind==='big'?32:16;
     const vertical = side==='top'||side==='bottom';
-    const warning = side==='bottom'?1.25:1;
+    const warning = side==='bottom'?1.6:1;
     const edge=size===32?-24:-16;
     return Array.from({length:count}, (_,i) => {
       const lane = Math.floor((i+.5)*(vertical?256:224)/size/count);
@@ -39,7 +40,7 @@ const CatGame = (() => {
         x:vertical?(lane+.5)*size:side==='left'?edge:256-edge,
         y:vertical?(side==='top'?edge:224-edge):(lane+.5)*size,
         a:{top:90,bottom:-90,left:0,right:180}[side]*rad,
-        r:size/2, size, hp:size/16, speed:speed*16, kind, side,
+        r:size===32?13:6, size, hp:size/16, speed:speed*16, kind, side,
         carrier:drop && i===Math.floor(count/2), warning,
         age:-warning-delay-spacing*i
       };
@@ -57,7 +58,7 @@ const CatGame = (() => {
     }
   }
   const hull=[[2,12],[3,11],[7,4],[8,0],[8,-3],[7,-12]];
-  function spawn() { return {x:128,y:176,r:5,a:-Math.PI/2}; }
+  function spawn() { return {x:128,y:176,r:4,a:-Math.PI/2}; }
 
   class Game {
     static formation(spec) { return row(spec); }
@@ -65,12 +66,12 @@ const CatGame = (() => {
       this.phase='waves';
       this.p=spawn();
       this.lives=3;
-      this.bombs=0;
+      this.bombs=1;
       this.wave=Math.max(0,wave-1);
       this.timer=75;
       this.tick=0;
       this.scroll=0;
-      this.inv=this.cool=this.flash=this.blocked=0;
+      this.recovery=this.inv=this.cool=this.flash=this.blocked=0;
       this.mobs=[];
       this.clear();
       if (wave===17) this.transition();
@@ -129,7 +130,8 @@ const CatGame = (() => {
       this.clear();
       if(--this.lives===0) return this.finish('over');
       this.p=spawn();
-      this.inv=100;
+      this.inv=150;
+      this.bombs=Math.max(1,this.bombs);
       this.cool=0;
     }
     transition() {
@@ -142,13 +144,17 @@ const CatGame = (() => {
       if(!this.mobs.length) {
         if(this.wave===16) return this.transition();
         if(--this.timer>0) return;
+        if(this.wave===8 && this.lives<3) {
+          this.lives++;
+          this.recovery=65;
+        }
         this.mobs=waves[this.wave++].flatMap(Game.formation);
         this.timer=this.wave%4===0?80:53;
       }
       for(const m of this.mobs) {
         m.age+=dt;
         if(m.age<0) continue;
-        if(m.kind==='hunt' && m.age<1.4) m.a=aim(m,this.p);
+        if(m.kind==='hunt' && m.age<.8) m.a=aim(m,this.p);
         if(m.kind==='aim'||m.kind==='pair') {
           // Advance from the offscreen spawn to the firing line.
           if(!m.entered && (m.x<8||m.x>248||m.y<8||m.y>216)) {
@@ -160,8 +166,8 @@ const CatGame = (() => {
             m.wait=0;
             m.x=clamp(m.x,8,248); m.y=clamp(m.y,8,216);
           }
-          if(m.kind==='pair' && !m.wait) this.pair(m);
-          if(m.kind==='aim' && m.wait===27) this.fan(m,aim(m,this.p),1,0);
+          if(m.kind==='pair' && m.wait===20) this.pair(m);
+          if(m.kind==='aim' && m.wait===35) this.fan(m,aim(m,this.p),1,0);
           if(++m.wait<=(m.kind==='pair'?75:67)) continue;
         }
         move(m,m.a,m.speed);
@@ -205,22 +211,22 @@ const CatGame = (() => {
         const k=c.t/(105+15*(c.attack%3));
         c.x=c.x0+(c.tx-c.x0)*k;
         c.y=c.y0+(c.ty-c.y0)*k;
-        if(k>=1) { this.fan(c,aim(c,this.p),3,24); this.change('tell'); }
+        if(k>=1) { this.fan(c,aim(c,this.p),3,30); this.change('tell'); }
       } else if(c.mode==='tell') {
-        if(c.t>=(c.repeat?40:55)) this.change('lunge');
+        if(c.t>=(c.repeat?48:60)) this.change('lunge');
       } else if(c.mode==='lunge') {
         const d=Math.hypot(c.tx-c.x,c.ty-c.y);
-        if(d>224*dt) move(c,Math.atan2(c.ty-c.y,c.tx-c.x),224);
+        if(d>184*dt) move(c,Math.atan2(c.ty-c.y,c.tx-c.x),184);
         else {
           c.x=c.tx; c.y=c.ty;
-          if(c.hp<=10 && !c.repeat) { c.repeat=true; this.change('tell'); }
+          if(c.hp<=c.maxHp/2 && !c.repeat) { c.repeat=true; this.change('tell'); }
           else { c.repeat=false; c.attack++; this.change('rest'); }
         }
       } else if(c.t>=63+24*((c.attack-1)%3)) this.change('stalk');
     }
     projectiles() {
       for(const s of this.shots) bounce(s);
-      for(const s of this.red) move(s,s.a,160);
+      for(const s of this.red) move(s,s.a,this.cat?112:104);
       this.red=this.red.filter(s=>s.x>-3 && s.y>-3 && s.x<259 && s.y<227);
       if(!this.active) return;
       for(const s of this.shots) {
@@ -242,7 +248,7 @@ const CatGame = (() => {
     }
     step(turn=0,thrust=0) {
       this.tick++;
-      for(const k of ['cool','inv','flash','blocked']) if(this[k]) this[k]--;
+      for(const k of ['recovery','cool','inv','flash','blocked']) if(this[k]) this[k]--;
       if(this.phase==='over'||this.phase==='clear') { this.timer--; return; }
       if(this.phase==='exit') {
         this.projectiles();
@@ -252,7 +258,7 @@ const CatGame = (() => {
           this.flash=5;
           this.timer=95;
           this.p=spawn();
-          this.cat={name:'Cat',x:128,y:64,r:24,attack:0,hp:20,guard:0};
+          this.cat={name:'Cat',x:128,y:64,r:24,attack:0,hp:catHp,maxHp:catHp,guard:0};
         }
         return;
       }
@@ -266,7 +272,7 @@ const CatGame = (() => {
       }
       const p=this.p;
       move(p,p.a,thrust*80);
-      p.a+=turn*Math.PI*dt;
+      p.a+=turn*225*rad*dt;
       // Rotated extents of Ply's PolygonCollider2D, separate from the damage circle.
       const dx=Math.cos(p.a),dy=Math.sin(p.a);
       const extent=(forward,side)=>Math.max(...hull.map(([x,y])=>x*Math.abs(side)+y*forward));

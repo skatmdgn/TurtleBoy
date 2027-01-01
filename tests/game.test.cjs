@@ -10,7 +10,7 @@ function boss() {
 }
 test('turn 90 degrees, move and reverse',()=>{
   const g=new Game();
-  for(let i=0;i<25;i++) g.step(1,0);
+  for(let i=0;i<20;i++) g.step(1,0);
   g.step(0,1);
   assert.ok(Math.abs(g.p.x-129.6)<.001);
   g.step(0,-1);
@@ -59,7 +59,7 @@ test('cooldown and hard cap, a real hit frees exactly one slot',()=>{
   assert.equal(g.shots.length,16);
 });
 test('bomb drops, pickup and cleanup spare future spawns',()=>{
-  for(const wave of [6,13]) {
+  for(const wave of [4,8,13]) {
     const g=new Game(wave);
     g.practice=true;
     step(g,75);
@@ -70,13 +70,13 @@ test('bomb drops, pickup and cleanup spare future spawns',()=>{
     assert.ok(g.item);
     Object.assign(g.p,{x:g.item.x,y:g.item.y});
     g.step();
-    assert.equal(g.bombs,1);
+    assert.equal(g.bombs,2);
     g.fire();
     g.fan(g.p,0,3,10);
     const pending=g.mobs.filter(e=>e.age < -e.warning);
     assert.ok(g.bomb());
     assert.deepEqual(g.mobs,pending);
-    assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length],[0,50,0,0]);
+    assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length],[1,50,0,0]);
   }
 });
 test('all waves, exit, flash, intro and solo Cat',()=>{
@@ -97,8 +97,8 @@ test('all waves, exit, flash, intro and solo Cat',()=>{
   g.step();
   assert.deepEqual([g.flash,g.shots.length,g.red.length],[5,0,0]);
   step(g,95);
-  assert.deepEqual([g.phase,g.inv,g.cat.hp,g.bombs],['boss',50,20,2]);
-  g.cat.hp=10;
+  assert.deepEqual([g.phase,g.inv,g.cat.hp,g.bombs],['boss',50,16,2]);
+  g.cat.hp=8;
   let repeat=false;
   for(let i=0;i<1500;i++) {
     g.step();
@@ -111,13 +111,13 @@ test('boss immunity consumes shots, bomb damage, three lives, victory',()=>{
   const g=boss();
   const hit=()=>{g.shots.push({x:g.cat.x,y:g.cat.y,r:2.72,vx:0,vy:0});g.projectiles();};
   hit();hit();
-  assert.deepEqual([g.cat.hp,g.shots.length],[19,0]);
+  assert.deepEqual([g.cat.hp,g.shots.length],[15,0]);
   g.bombs=2;
   g.bomb();
   for(let lives=2;lives>=0;lives--) {
     step(g,g.inv);
     g.die();
-    assert.deepEqual([g.lives,g.cat.hp,g.bombs],[lives,16,1]);
+    assert.deepEqual([g.lives,g.cat.hp,g.bombs],[lives,12,1]);
   }
   assert.equal(g.phase,'over');
   const win=boss();
@@ -151,7 +151,39 @@ test('paired shots inherit both local offsets and signed ten degree rotations',(
       assert.ok(Math.abs(s.a-a+sign*Math.PI/18)<1e-6);
       if(!i) continue;
       const prev={...s};g.projectiles();
-      assert.ok(Math.abs(Math.hypot(s.x-prev.x,s.y-prev.y)-3.2)<1e-6);
+      assert.ok(Math.abs(Math.hypot(s.x-prev.x,s.y-prev.y)-2.08)<1e-6);
+    }
+  }
+});
+test('midpoint restores at most one life once and respawn refills only an empty bomb slot',()=>{
+  for(const lives of [1,2,3]) {
+    const g=new Game(8);
+    assert.equal(g.bombs,1);
+    g.lives=lives;
+    g.practice=true;
+    while(g.wave<9 && g.tick<1000) g.step();
+    assert.equal(g.wave,9);
+    assert.equal(g.lives,Math.min(3,lives+1));
+    assert.equal(!!g.recovery,lives<3);
+    step(g,66);
+    assert.equal(g.recovery,0);
+    assert.equal(g.lives,Math.min(3,lives+1));
+  }
+  for(const bombs of [0,1,2]) {
+    const g=new Game();
+    g.bombs=bombs;
+    g.die();
+    assert.deepEqual([g.bombs,g.inv,g.lives],[Math.max(1,bombs),150,2]);
+  }
+});
+test('each straight formation leaves a route without shooting',()=>{
+  for(let wave=1;wave<=16;wave++) {
+    const g=new Game(wave);
+    step(g,75);
+    for(const side of ['top','bottom','left','right']) {
+      const column=side==='top'||side==='bottom'?'x':'y';
+      const lanes=g.mobs.filter(m=>m.side===side && m.kind==='line').map(m=>m[column]);
+      if(lanes.length>1) assert.ok(lanes.some((x,i)=>i && x-lanes[i-1]>=32));
     }
   }
 });

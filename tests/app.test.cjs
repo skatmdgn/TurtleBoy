@@ -201,3 +201,12 @@ test('both pickup sprites draw independently',async()=>{
   run("start(false);game.items=[{type:'life',x:24,y:40},{type:'bomb',x:80,y:100}];drawGame(game)");
   assert.deepEqual(draws.filter(d=>d[0].startsWith('Pow')).map(d=>d[0]),['Pow2.png','Pow1.png']);
 });
+test('carrier border follows the warning and scales with the sprite',async()=>{
+  const {run,draws}=await boot();
+  for(const [age,drop,size,width] of [[-2,'life',16,0],[-.5,'bomb',16,22],[.25,'life',32,38],[1,null,16,0]]) {
+    draws.length=0;
+    run('ctx.globalAlpha=1;drawMob({tick:0},'+JSON.stringify({age,drop,size,warning:1,kind:'line',x:24,y:20})+')');
+    assert.equal(draws.find(d=>d[0]==='SelectHighlight.png')?.[3]||0,width);
+    assert.equal(run('ctx.globalAlpha'),1);
+  }
+});

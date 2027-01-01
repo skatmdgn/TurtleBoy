@@ -15,10 +15,10 @@ const CatGame = (() => {
     Mon41:[384,2016,4080,8184,16380,32766,57339,40953,8184,8184,16380,16380,16380,15804,14364,12300],
   };
   const modes={
-    easy:{turn:225,move:92,respawn:150,bombs:1,lifeRate:.10,bombRate:.15,
+    easy:{turn:225,move:92,respawn:150,bombs:1,lifeRate:.12,bombRate:.20,
       warning:1.6,hunt:.68,pair:20,aim:35,red:96,bossRed:104,
       hp:16,spread:30,tell:65,repeat:50,lunge:176},
-    hard:{turn:180,move:84,respawn:100,bombs:0,lifeRate:.04,bombRate:.08,
+    hard:{turn:180,move:84,respawn:100,bombs:0,lifeRate:.10,bombRate:.15,
       warning:1.4,hunt:1.2,pair:8,aim:27,red:148,bossRed:148,
       hp:20,spread:24,tell:58,repeat:42,lunge:212}
   };
@@ -166,13 +166,18 @@ const CatGame = (() => {
           m.a-side*10*rad,1,0);
       }
     }
-    remove(m) {
-      m.hp=0;
-      if(m.x<0 || m.x>256 || m.y<0 || m.y>224) return;
+    rollDrop() {
       const roll=this.random();
       const {lifeRate,bombRate}=this.rules;
-      if(roll>=lifeRate+bombRate) return;
-      this.items.push({x:clamp(m.x,8,248),y:clamp(m.y,8,216),type:roll<lifeRate?'life':'bomb'});
+      return roll<lifeRate?'life':roll<lifeRate+bombRate?'bomb':null;
+    }
+    remove(m) {
+      m.hp=0;
+      if(!m.drop) return;
+      // Warning sprites are drawn at the edge, before their centers enter the field.
+      const pad=m.age<0?m.size/2:8;
+      this.items.push({x:clamp(m.x,pad,256-pad),y:clamp(m.y,pad,224-pad),type:m.drop});
+      m.drop=null;
     }
     scrollItems() {
       if(!this.items.length) return;
@@ -195,7 +200,7 @@ const CatGame = (() => {
       this.inv=Math.max(this.inv,50);
       this.flash=5;
       if(this.cat) this.damage(3);
-      for(const m of this.mobs) if(m.age>=-m.warning) m.hp=0;
+      for(const m of this.mobs) if(m.age>=-m.warning) this.remove(m);
       this.mobs=this.mobs.filter(m=>m.hp);
       return true;
     }
@@ -234,6 +239,7 @@ const CatGame = (() => {
         if(--this.timer>0) return;
         const waves=this.difficulty==='hard'?hardWaves:easyWaves;
         this.mobs=waves[this.wave++].flatMap(spec=>row(spec,this.rules));
+        for(const m of this.mobs) m.drop=this.rollDrop();
         this.timer=this.wave%4===0?80:53;
       }
       for(const m of this.mobs) {

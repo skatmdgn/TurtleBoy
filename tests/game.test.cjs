@@ -60,10 +60,10 @@ test('cooldown and hard cap, a real hit frees exactly one slot',()=>{
 });
 test('both drops immediately scroll during wave gaps, stack independently and expire',()=>{
   for(const mode of ['easy','hard']) {
-    const rolls=[0,mode==='hard'?.08:.18,.99];
+    const rolls=[0,.18,.99];
     const g=new Game(1,mode,()=>rolls.shift());
     g.timer=500;
-    for(const x of [24,72,128]) g.remove({x,y:50});
+    for(const x of [24,72,128]) g.remove({x,y:50,drop:g.rollDrop()});
     assert.deepEqual(g.items.map(i=>i.type),['life','bomb']);
     g.step();
     for(const item of g.items) assert.equal(item.y,50+g.scroll);
@@ -77,7 +77,7 @@ test('both drops immediately scroll during wave gaps, stack independently and ex
 test('only actual pickups award a life or bomb and the last drop survives the last kill',()=>{
   const g=new Game(16,'easy',()=>0);
   g.wave=16;
-  g.mobs=[{x:50,y:40,a:Math.PI/2,age:1,size:16,hp:1}];
+  g.mobs=[{x:50,y:40,a:Math.PI/2,age:1,size:16,hp:1,drop:g.rollDrop()}];
   g.shots=[{x:50,y:40,vx:0,vy:0,r:2.72}];
   g.projectiles();
   g.step();
@@ -88,14 +88,17 @@ test('only actual pickups award a life or bomb and the last drop survives the la
   g.step();
   assert.deepEqual([g.lives,g.bombs,g.items.length,g.phase],[4,2,0,'exit']);
 });
-test('bomb cleanup spares future arrivals and cannot farm drops',()=>{
+test('bomb releases marked warning drops and spares future arrivals',()=>{
   const g=new Game(3,'easy',()=>0);
   step(g,75);
   g.fire();g.fan(g.p,0,3,10);
   const pending=g.mobs.filter(e=>e.age < -e.warning);
   assert.ok(g.bomb());
   assert.deepEqual(g.mobs,pending);
-  assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length,g.items.length],[0,50,0,0,0]);
+  assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length,g.items.length],[0,50,0,0,1]);
+  assert.equal(g.items[0].type,'life');
+  assert.equal(g.items[0].y,16);
+  assert.ok(pending.length>0 && pending.every(m=>m.drop==='life'));
 });
 test('all waves, exit, flash, intro and solo Cat',()=>{
   const g=new Game();
@@ -235,21 +238,21 @@ test('hard uses the earlier combat profile and is playable through the solo phas
 // Generated with a 36-tick lookahead, then replayed on unmodified game instances.
 test('both stages can be cleared with normal controls and no invincibility cheat',()=>{
   const inputs={
-    easy: 'aaaaaaaaahdddddpdeeegdelffbbaaaaaaacddjddgapddqdeeedaccfffaaaaaaddddeeegddddagebhdeeeadaee'+
-      'edddaaaaaaaagdddddddddddddddddddddddqjaaaaaaaaaaaaagdpgddemhdedddgddaaaaaaaaaaggdddddddddh'+
-      'ddddbedcffeeeepdaddemaaaaaagddddddddeddddhddddbkdgfhddadademaaaaaaaadddddaddnejaaaaaaaaaaa'+
-      'acapmdjqidaaaaaaaaaagidadddddkdgdademieeeeddiceedngdffeeaaaaaaaaaaaaaddddadddgadddddaeeddd'+
-      'adddddaaaaaaaaaaaddjjajdaiaibpemhdneaaaaaaaaaaaaaggidddddddddjdddhlfjmheedddddddhddddeeaaa'+
-      'aaaaaaagecpenerofcffeeemdgaaaaaaaaaaaaadddddddddaddddddddgkdkbbbaaaaaaaadpjajaddgeeeffkead'+
-      'amdddhjdddddddddhdddeeaaaaeeeeeeeeeeeeeeeeeeeeeemmjmmmmmnnnnnnnnmmnmjvmvmaaapkmjmmmmmnnnaa'+
-      'aa',
+    easy: 'aaaaaaaaahdddddpdeeegdekbaaaaaaaaaahddmdddddddbdaphgaaaaaaaaaaaghdddddhdeebeeddcdeedegdaee'+
+      'edddaaaaaaaagdddddddddddddddddddddddocfbabaaaaaaaaaaaaaaaaddgpmdaddaphgdddeaaaaaaaaaaaaaaa'+
+      'ddddeeeebddggaagcldggjaaaaaaagdddgddmddgdddddddddddgaddadadddmaaaaaaaadddddadmeelcaaaaaaaa'+
+      'aaabapmddqdeaaaaaaaaaagidadddddkdgdaedmieeeeddiceegdgdddddaaaaaaaaaaaaaabdddddddddeebdadde'+
+      'eedeedddaaaaaaaaaaaddamddddbabdjapgggdaaaaaaaaaaaaaggdeeeeeeeekddddglfjmheddddddddhddddeea'+
+      'aaaaaaaaahdcpendrofcffeeendeaaaaaaaaaaaaagdddddddddddbddeeidhdafhkbggedenaaaaaadddpdjajmag'+
+      'dddddddfeeedejamddpifkaaaeeeeeeeeeeeeeeeeeeeeeemmjmmmmmnnnnnnnnmmnmjxolilaajmmjkjmmnlffjpp'+
+      'jyqmaaaa',
     hard: 'aaaaaaaaadaddiarmgemiiigcaaaaaaaehjpdroehmeeeaaaaaaaaaaaaddeeegeeaahhddgbhiddgaeegdddaaaaa'+
       'aaaaaaabieeeeeemdddddddifcofcaaaaaaaaaaaaacddpmjmdmajajaaaaaaagggeddddeeedgjgadailfedebcad'+
-      'djaaaaaaaaaaadmddddgbgddeeegagapdmedddidddaaaaaaaaaaaghgmdkeeedlfhpdjaaaaaaaaaaggppmkbaaaa'+
-      'aaaaaaaaajjjdhhigggmddhjddddadeeeeeadaaaaaaaaaaaagheeeeediaddidbdigddabbddeeedaaaaaaaaaaaa'+
-      'aeddmejrilfccifffaaaaaaaaaaaagggdeeengdddndbedddaqneggjddggaagdaaaaaaaaaaabdlqriocifiraaaa'+
-      'aaaaaaaaacjdgdddeaddmdicqpedbaadaddgpjddddjaaaaaaaaggppjfcbeeeeeefocicccckjjdjdeeeaaaaeeee'+
-      'eeeeeeeeeeeeeeeeeejmmmnnnnnnnnnnmmmjmmmmmmmmpmmmmqmmmmmmmmmmpmmjkknmnonnnoaaa',
+      'djaaaaaaaaaaadmddddgbgddeeegagapdmedddidddaaaaaaaaaaaghgobedpdkmdeeekaaaaaaaaaaaaaaadmddao'+
+      'glaaaaaaaahjdlpjmgggpaabeaddiffaaddqcehhhmdeaaaaaaaaaaaaacaaghaaaddddadgggdadhdadabgsaaaaa'+
+      'acdekmlajmarrffggaaaaaaaaaaaaaaddrejgelhhaicriiiggjajdeghgjaaaaaaaakjdjoicrnlfcbaaaaaaaaaa'+
+      'aaggeddddeeeeegaegradmagofabegpdajjaaaaaaaaaiiccsaadddmdahiffeigdaddmmmddddieeddgaaaaeeeee'+
+      'eeeeeeeeeeeeeeeeejmmmnnnnnnnnnnmmmjmmmmmmmmpmmmmqmmmmmmmmmmpmmjkknmnonnnoaaa',
   };
   for(const [mode,keys] of Object.entries(inputs)) {
     let seed=1;
@@ -260,6 +263,41 @@ test('both stages can be cleared with normal controls and no invincibility cheat
       else if(n>=9) g.fire();
       for(let i=0;i<10;i++) g.step(Math.floor(n/3)%3-1,n%3-1);
     }
-    assert.deepEqual([g.phase,g.wave,g.lives],['clear',16,mode==='easy'?3:1]);
+    assert.deepEqual([g.phase,g.wave,g.lives],['clear',16,mode==='easy'?5:8]);
   }
+});
+test('each formation rolls once before any warning, and a bomb pays exactly the marked drops',()=>{
+  for(const [mode,life,all] of [['easy',12,32],['hard',10,25]]) {
+    let n=0;
+    const sample=new Game(1,mode,()=>n++/100);
+    const drops=Array.from({length:100},()=>sample.rollDrop());
+    assert.equal(drops.filter(type=>type==='life').length,life);
+    assert.equal(drops.filter(Boolean).length,all);
+    let calls=0;
+    const g=new Game(1,mode,()=>[0,.18,.99][calls++%3]);
+    step(g,75);
+    assert.equal(calls,g.mobs.length);
+    const expected=g.mobs.map(m=>m.drop).filter(Boolean);
+    assert.deepEqual(expected.slice(0,2),['life','bomb']);
+    g.random=()=>assert.fail('rerolled');
+    step(g,70);
+    g.bombs=2;
+    g.bomb();g.bomb();
+    assert.deepEqual(g.items.map(i=>i.type),expected);
+  }
+});
+test('a marked big enemy drops only on the final shot, and escape pays nothing',()=>{
+  const g=new Game(3,'easy',()=>0);
+  g.practice=true;
+  step(g,160);
+  const m=g.mobs[0];
+  assert.equal(m.drop,'life');
+  for(let i=1;i<=2;i++) {
+    g.shots.push({x:m.x,y:m.y,r:2.72,vx:0,vy:0});
+    g.projectiles();
+    assert.equal(g.items.length,i-1);
+  }
+  g.items=[];
+  step(g,240);
+  assert.equal(g.items.length,0);
 });

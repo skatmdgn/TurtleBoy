@@ -509,6 +509,11 @@ function drawMob(g,m) {
   ctx.rotate((m.a??Math.PI/2)-Math.PI/2);
   art(name,0,0,m.size,m.size,frame);
   ctx.restore();
+  if(m.drop) {
+    const side=m.size+6;
+    ctx.globalAlpha=blink?1:.4;
+    ctx.drawImage(images.SelectHighlight,Math.round(x)-side/2,Math.round(y)-side/2,side,side);
+  }
   ctx.globalAlpha=1;
 }
 function drawBoss(c) {

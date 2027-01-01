@@ -127,3 +127,47 @@ test('title, field, pause and nested options keep the right scene and soundtrack
   assert.equal(run('page'),'game');
   assert.equal(run('music'),"Let's Get Start");
 });
+test('stage arrows wrap within each row and keep vertical links',async()=>{
+  const {run,tap}=await boot();
+  tap('Enter');
+  for(const [key,next] of [['Up',5],['Right',4],['Right',5],['Left',4],['Down',1],
+    ['Left',0],['Right',1],['Right',0],['Down',3],['Right',2],['Left',3],
+    ['Left',2],['Down',6],['Right',6],['Left',6]]) {
+    tap('Arrow'+key);
+    assert.equal(run('cursor'),next);
+  }
+});
+test('practice offers standard waves, shield, start and back',async()=>{
+  const {run,tap}=await boot();
+  tap('KeyX');
+  assert.equal(run('rows().length'),4);
+  tap('ArrowUp','Enter');
+  assert.equal(run('page'),'title');
+});
+test('Cat only displays the hurt cell during 20 damage ticks',async()=>{
+  const {run,draws}=await boot();
+  run('game=new CatGame(17);game.practice=true;for(let i=0;i<220;i++)game.step()');
+  function check(ticks,sx) {
+    draws.length=0;
+    run('for(let i=0;i<'+ticks+';i++)game.step();drawGame(game)');
+    assert.equal(draws.find(d=>d[0]==='Cat.png')[1],sx);
+  }
+  check(0,0);check(10,0);check(10,0);
+  run('game.damage(1)');
+  check(0,16);check(19,16);
+  run('game.damage(1)');
+  check(1,0);
+  run('game.bombs=1;game.bomb()');
+  check(0,16);check(20,0);
+});
+test('boss pose priority and Rabbit 16x24 source cells',async()=>{
+  const {run,draws}=await boot();
+  for(const name of ['Cat','Dog','Mouse','Snake','Frog','Monkey','Rabbit']) {
+    const rabbit=name==='Rabbit';
+    for(const [mode,guard,sx] of [['idle',0,0],['jump',0,rabbit?16:0],['idle',0,0],
+      ['jump',20,rabbit?32:16],['idle',1,rabbit?32:16],['idle',0,0]]) {
+      run('drawBoss('+JSON.stringify({name,mode,guard})+')');
+      assert.deepEqual(draws.at(-1).slice(0,5),[name+'.png',sx,0,16,rabbit?24:16]);
+    }
+  }
+});

@@ -76,30 +76,29 @@ async function checkPixels() {
       blank();stars(scroll);
       compare('Space',0,0,256,224,(i,j)=>rgba(refs.Space,Math.floor(i/scale),(Math.floor(j/scale)+248-scroll)%240));
     }
-    const g=new CatGame(0,()=>.01);
+    const g=new CatGame();
     g.scroll=0;
     g.shots=[{x:40,y:100,hot:false},{x:50,y:100,hot:true}];
     g.red=[{x:60,y:100}];
     blank();drawGame(g);
     sprite('Tboy',120,164,16,24);
     for(const x of [40,50,60]) sprite('Bullet',x-3,97,6,6,x===60?6:0);
-    const groups=new Map();
-    for(const n of [.01,.26,.51,.76,.99]) {
-      let seq=0;
-      for(const group of new CatGame(0,()=>seq++===0?.01:n).sequence) groups.set(group[0].side+group[0].size,group);
-    }
     let lanes=0;
-    for(const group of groups.values()) for(const m of group) {
-      // Bring the off-screen spawn into view without changing its lane or angle.
-      if(['top','bottom'].includes(m.side)) m.y=112; else m.x=128;
-      m.age=1;
-      blank();drawMob(g,m);
-      compare(m.side,m.x-m.r,m.y-m.r,m.size,m.size,(i,j)=>{
-        const u=Math.floor(i*16/(scale*m.size)),v=Math.floor(j*16/(scale*m.size));
-        const [x,y]={top:[u,v],bottom:[15-u,15-v],left:[15-v,u],right:[v,15-u]}[m.side];
-        return rgba(refs.Mon6,x,y);
-      });
-      lanes++;
+    for(const side of ['top','bottom','left','right']) for(const kind of ['line','big']) {
+      const length=['top','bottom'].includes(side)?256:224;
+      const count=length/(kind==='big'?32:16);
+      for(const m of CatGame.formation([kind,side,count,6])) {
+        // Bring the off-screen spawn into view without changing its lane or angle.
+        if(['top','bottom'].includes(m.side)) m.y=112; else m.x=128;
+        m.age=1;
+        blank();drawMob(g,m);
+        compare(m.side,m.x-m.r,m.y-m.r,m.size,m.size,(i,j)=>{
+          const u=Math.floor(i*16/(scale*m.size)),v=Math.floor(j*16/(scale*m.size));
+          const [x,y]={top:[u,v],bottom:[15-u,15-v],left:[15-v,u],right:[v,15-u]}[m.side];
+          return rgba(refs.Mon6,x,y);
+        });
+        lanes++;
+      }
     }
     if(lanes!==90) throw Error('Mon6 lanes '+lanes);
     text.push(factor+'× · Mon6 '+lanes+' · Δ '+(diff-initial));

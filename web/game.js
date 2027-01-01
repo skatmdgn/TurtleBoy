@@ -28,34 +28,10 @@ const CatGame = (() => {
     [['pair','bottom',8,8,.55]],
     [['line','top',10,10],['hunt','left',3,4,.55,false,1],['aim','right',3,6,.65,false,2]]
   ];
-  // Mon6Spawner.cs has two fixed openings and a nonrepeating random tail.
-  function originalWaves(random) {
-    const types=random()<.5?[1,2,1,2,3,2,3,2]:[2,1,2,1,2,3,2,3];
-    const pick=list=>list[Math.floor(random()*list.length)];
-    while(types.length<12) types.push(pick([1,2,3].filter(t=>t!==types.at(-1))));
-    let sides=[],last;
-    return types.map(type=>{
-      if(!sides.length) sides=['top','bottom','left','right'];
-      last=pick(sides.filter(side=>side!==last));
-      sides.splice(sides.indexOf(last),1);
-      const count=(last==='left'||last==='right'?14:16)/(type===2?2:1);
-      const mobRow=row([['','line','big','pair'][type],last,count,type===2?10:15],true);
-      let delay=0;
-      if(type!==1) {
-        const pool=mobRow.slice();
-        while(pool.length) {
-          const [m]=pool.splice(Math.floor(random()*pool.length),1);
-          m.age=-delay;
-          delay+=.5+.5*random();
-        }
-      }
-      return mobRow;
-    });
-  }
-  function row([kind,side,count,speed,spacing=0,drop=false,delay=0],original=false) {
+  function row([kind,side,count,speed,spacing=0,drop=false,delay=0]) {
     const size = kind==='big'?32:16;
     const vertical = side==='top'||side==='bottom';
-    const warning = original?0:side==='bottom'?1.25:1;
+    const warning = side==='bottom'?1.25:1;
     const edge=size===32?-24:-16;
     return Array.from({length:count}, (_,i) => {
       const lane = Math.floor((i+.5)*(vertical?256:224)/size/count);
@@ -63,7 +39,7 @@ const CatGame = (() => {
         x:vertical?(lane+.5)*size:side==='left'?edge:256-edge,
         y:vertical?(side==='top'?edge:224-edge):(lane+.5)*size,
         a:{top:90,bottom:-90,left:0,right:180}[side]*rad,
-        r:size/2, size, hp:original?1:size/16, speed:speed*16, kind, side,
+        r:size/2, size, hp:size/16, speed:speed*16, kind, side,
         carrier:drop && i===Math.floor(count/2), warning,
         age:-warning-delay-spacing*i
       };
@@ -84,16 +60,14 @@ const CatGame = (() => {
   function spawn() { return {x:128,y:176,r:5,a:-Math.PI/2}; }
 
   class Game {
-    constructor(wave=1,random=Math.random) {
-      this.random=random;
-      this.original=wave===0;
-      this.sequence=this.original?originalWaves(random):null;
+    static formation(spec) { return row(spec); }
+    constructor(wave=1) {
       this.phase='waves';
       this.p=spawn();
       this.lives=3;
       this.bombs=0;
       this.wave=Math.max(0,wave-1);
-      this.timer=this.original?150:75;
+      this.timer=75;
       this.tick=0;
       this.scroll=0;
       this.inv=this.cool=this.flash=this.blocked=0;
@@ -151,7 +125,7 @@ const CatGame = (() => {
       this.clear();
     }
     die() {
-      if(this.inv || !this.active || this.practice || this.original) return;
+      if(this.inv || !this.active || this.practice) return;
       this.clear();
       if(--this.lives===0) return this.finish('over');
       this.p=spawn();
@@ -160,21 +134,16 @@ const CatGame = (() => {
     }
     transition() {
       this.phase='exit';
-      this.exitTicks=this.original?Math.ceil((480-this.scroll)/(.02*48)):125;
+      this.exitTicks=125;
       this.timer=this.exitTicks;
       this.item=null;
     }
     field() {
       if(!this.mobs.length) {
-        if(this.wave===(this.original?12:16)) return this.transition();
+        if(this.wave===16) return this.transition();
         if(--this.timer>0) return;
-        if(this.original) {
-          this.mobs=this.sequence[this.wave++];
-          this.timer=this.wave===8?125:Math.ceil(75+25*this.random());
-        } else {
-          this.mobs=waves[this.wave++].flatMap(spec=>row(spec));
-          this.timer=this.wave%4===0?80:53;
-        }
+        this.mobs=waves[this.wave++].flatMap(Game.formation);
+        this.timer=this.wave%4===0?80:53;
       }
       for(const m of this.mobs) {
         m.age+=dt;
@@ -251,8 +220,8 @@ const CatGame = (() => {
     }
     projectiles() {
       for(const s of this.shots) bounce(s);
-      for(const s of this.red) { move(s,s.a,160);s.ticks=(s.ticks||0)+1; }
-      this.red=this.red.filter(s=>(!this.original||s.ticks<100) && s.x>-3 && s.y>-3 && s.x<259 && s.y<227);
+      for(const s of this.red) move(s,s.a,160);
+      this.red=this.red.filter(s=>s.x>-3 && s.y>-3 && s.x<259 && s.y<227);
       if(!this.active) return;
       for(const s of this.shots) {
         if(this.cat && contact(s,this.cat)) {
@@ -266,11 +235,6 @@ const CatGame = (() => {
       }
       this.mobs=this.mobs.filter(m=>m.hp);
       this.shots=this.shots.filter(s=>!s.used);
-      if(this.original) {
-        this.mobs=this.mobs.filter(m=>m.age<0 || !contact(m,this.p));
-        this.red=this.red.filter(s=>!contact(s,this.p));
-        return;
-      }
       if(this.shots.some(s=>s.hot && contact(s,this.p)) ||
          this.red.some(s=>contact(s,this.p)) ||
          this.mobs.some(m=>m.age>=0 && contact(m,this.p)) ||
@@ -284,12 +248,11 @@ const CatGame = (() => {
         this.projectiles();
         if(!--this.timer) {
           this.clear();
-          if(this.original) return this.finish('clear');
           this.phase='intro';
           this.flash=5;
           this.timer=95;
           this.p=spawn();
-          this.cat={x:128,y:64,r:24,attack:0,hp:20,guard:0};
+          this.cat={name:'Cat',x:128,y:64,r:24,attack:0,hp:20,guard:0};
         }
         return;
       }

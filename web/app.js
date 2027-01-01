@@ -98,7 +98,6 @@ function pauseAction(k) {
   else show(k==='T'?'title':'game');
 }
 function show(name) {
-  if(name==='practice' && !wave) wave=1;
   if(name==='pause') { paused=true;pauseStart=time; }
   if(name==='title'||name==='game'||name==='practice') paused=false;
   page=name;
@@ -134,7 +133,7 @@ function rows() {
     case 'play': return [...t.sizes,t.full,t.language,t.pd,t.back];
     case 'audio': return [...t.audio,t.sound,t.back];
     case 'keys': return [...t.actions.map((s,i)=>s+'   '+(binding&&i===cursor?t.press:key(i))),t.reset,t.back];
-    case 'practice': return ['< '+(wave===17?t.boss:t.wave+' '+fmt(wave))+' >',t.shield+'  '+toggle(shield),t.menu[0],t.classic,t.back];
+    case 'practice': return ['< '+(wave===17?t.boss:t.wave+' '+fmt(wave))+' >',t.shield+'  '+toggle(shield),t.menu[0],t.back];
     case 'pause': return [t.menu[1],t.retry,t.quit];
     default: return [];
   }
@@ -180,8 +179,7 @@ function choose(dir=1) {
     case 'practice':
       if(!cursor) wave=(wave-1+dir+17)%17+1;
       else if(cursor===1) shield=!shield;
-      else if(cursor===2) {if(!wave) wave=1;start(true);}
-      else if(cursor===3) {wave=0;start(true);}
+      else if(cursor===2) start(true);
       else show('title');
       break;
     case 'pause':
@@ -214,11 +212,13 @@ function input(a) {
     if(page==='audio' && cursor<2 && (a==='left'||a==='right')) return choose(d);
     if(page==='play' && cursor<4 && (a==='left'||a==='right')) cursor^=1;
     else if(page==='select') {
-      const links={
-        up:[5,4,1,0,2,3,2],down:[3,2,6,6,1,0,4],
-        left:[1,0,1,2,1,4,2],right:[1,0,3,0,5,0,3]
-      };
-      cursor=links[a][cursor];
+      if(a==='left'||a==='right') {
+        // Mouse / Snake, Dog / Cat, Frog / Monkey, Back.
+        const row=[[4,5],[1,0],[2,3],[6]].find(r=>r.includes(cursor));
+        cursor=row[(row.indexOf(cursor)+d+row.length)%row.length];
+      } else {
+        cursor=(a==='up'?[5,4,1,0,2,3,2]:[3,2,6,6,1,0,4])[cursor];
+      }
       lockedUntil=0;
     } else cursor=(cursor+d+count)%count;
     play('Cursor');
@@ -501,6 +501,13 @@ function drawMob(g,m) {
   if(m.carrier && blink) ctx.drawImage(images.SelectHighlight,Math.round(x)-11,Math.round(y)-11,22,22);
   ctx.globalAlpha=1;
 }
+function drawBoss(c) {
+  const rabbit=c.name==='Rabbit';
+  const h=rabbit?24:16;
+  // A hit takes priority over the Rabbit's special pose.
+  const frame=c.guard>0 ? (rabbit?2:1) : (rabbit && c.mode==='jump'?1:0);
+  art(c.name,0,0,64,h*4,frame,0,16,h);
+}
 function drawGame(g) {
   if(g.phase==='exit') stars(g.scroll+(1-g.timer/g.exitTicks)*(480-g.scroll));
   else if(!g.cat) stars(g.scroll);
@@ -510,10 +517,10 @@ function drawGame(g) {
   if(c && c.hp) {
     ctx.save();
     if(g.phase==='intro') ctx.globalAlpha=Math.max(0,1-g.timer/50);
-    if(c.mode==='tell' && c.t%10<5 || c.guard%5>2) ctx.globalAlpha=.4;
+    if(!c.guard && c.mode==='tell' && c.t%10<5) ctx.globalAlpha=.4;
     ctx.translate(Math.round(c.x),Math.round(c.y));
     if(c.tx<c.x0) ctx.scale(-1,1);
-    art('Cat',0,0,64,64,Math.floor(g.tick/10)%2);
+    drawBoss(c);
     ctx.restore();
     rect(48,17,160,3,stages[0][2]);
     rect(48,17,c.hp*8,3,white);
@@ -527,7 +534,7 @@ function drawGame(g) {
   // Tboy_Bullet = Bullet_0 even after reflection. Mon6_Bullet = Bullet_1.
   for(const s of g.shots) art('Bullet',s.x,s.y,6,6,0,0,6,6);
   for(const s of g.red) art('Bullet',s.x,s.y,6,6,1,0,6,6);
-  if(!g.original && page==='game') {
+  if(page==='game') {
     label(t.life+' '+g.lives,32,8,white,9,60);
     label(t.bomb+' '+g.bombs,96,8,white,9,60);
     label(t.shot+' '+fmt(16-g.shots.length),164,8,g.blocked||g.shots.length===16?gold:white,9,65);
@@ -574,7 +581,7 @@ function frame(now) {
 }
 async function init() {
   const files=['Logo','Space','Highlight','SelectBar','SelectHighlight','Bullet','Player/Tboy','Player/Pow1',
-    'Enemies/Mon2','Enemies/Mon4','Enemies/Mon6',...faces.map(f=>'Enemies/Boss/'+f)];
+    'Enemies/Mon2','Enemies/Mon4','Enemies/Mon6',...[...faces,'Rabbit'].map(f=>'Enemies/Boss/'+f)];
   for(const name of ['Decision','Cursor','Cancel','Shoot',"Let's Get Start",'Turtle Boy','Pause Theme']) {
     const music=['Turtle Boy','Pause Theme',"Let's Get Start"].includes(name);
     const s=sounds[name]=new Audio();

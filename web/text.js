@@ -72,7 +72,6 @@ const offlineText = {
     "inv": "반전",
     "du": "아래/위",
     "lr": "왼쪽/오른쪽",
-    "classic": "Mon6 원본 패턴",
     "sizes": [
       "512 x 448",
       "768 x 672",
@@ -151,7 +150,6 @@ const offlineText = {
     "inv": "INVERT",
     "du": "DOWN/UP",
     "lr": "LEFT/RIGHT",
-    "classic": "MON6 ORIGINAL",
     "sizes": [
       "512 x 448",
       "768 x 672",

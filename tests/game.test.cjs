@@ -125,26 +125,19 @@ test('boss immunity consumes shots, bomb damage, three lives, victory',()=>{
   for(let i=0;i<5000 && win.active;i++) {win.fire();win.step();}
   assert.deepEqual([win.phase,win.cat.hp,win.shots.length,win.red.length],['clear',0,0,0]);
 });
-test('original 12 waves exhaust the four sides; normal and big lanes start off screen',()=>{
-  for(const random of [()=>.01,()=>.8]) {
-    const g=new Game(0,random);
-    assert.equal(g.sequence.length,12);
-    for(let i=0;i<12;i+=4) assert.equal(new Set(g.sequence.slice(i,i+4).map(r=>r[0].side)).size,4);
-    for(const row of g.sequence) {
-      const {side,size}=row[0],vertical=['top','bottom'].includes(side);
-      assert.equal(row.length,(vertical?256:224)/size);
-      const edge=size===16?16:24;
-      row.forEach((m,i)=>{
-        assert.equal(vertical?m.x:m.y,(i+.5)*size);
-        assert.equal(vertical?m.y:m.x,({top:-edge,bottom:224+edge,left:-edge,right:256+edge})[side]);
-        assert.equal(m.speed,size===16?240:160);
-      });
-    }
-    for(let i=0;i<13000&&g.phase!=='clear';i++) g.step();
-    assert.equal(g.wave,12);
-    assert.equal(g.phase,'clear');
-    assert.equal(g.cat,undefined);
+test('normal and big formations cover all 90 off-screen lanes',()=>{
+  let lanes=0;
+  for(const side of ['top','bottom','left','right']) for(const size of [16,32]) {
+    const vertical=['top','bottom'].includes(side);
+    const count=(vertical?256:224)/size;
+    const edge=size===16?16:24;
+    Game.formation([size===16?'line':'big',side,count,6]).forEach((m,i)=>{
+      assert.equal(vertical?m.x:m.y,(i+.5)*size);
+      assert.equal(vertical?m.y:m.x,({top:-edge,bottom:224+edge,left:-edge,right:256+edge})[side]);
+      lanes++;
+    });
   }
+  assert.equal(lanes,90);
 });
 test('paired shots inherit both local offsets and signed ten degree rotations',()=>{
   for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]) {

@@ -144,7 +144,7 @@ test('boss immunity consumes shots, bomb damage, three lives, victory',()=>{
   const win=boss();
   win.practice=true;
   for(let i=0;i<5000 && win.active;i++) {win.fire();win.step();}
-  assert.deepEqual([win.phase,win.cat.hp,win.shots.length,win.red.length],['clear',0,0,0]);
+  assert.deepEqual([win.phase,win.cat.hp,win.shots.length,win.red.length],['goal',0,0,0]);
 });
 test('normal and big formations cover all 90 off-screen lanes',()=>{
   let lanes=0;
@@ -263,6 +263,13 @@ test('both stages can be cleared with normal controls and no invincibility cheat
       else if(n>=9) g.fire();
       for(let i=0;i<10;i++) g.step(Math.floor(n/3)%3-1,n%3-1);
     }
+    assert.equal(g.phase,'goal');
+    for(let i=0;i<300 && !g.onGoal;i++) {
+      const a=Math.atan2(Game.goal.y-g.p.y,Game.goal.x-g.p.x)-g.p.a;
+      if(Math.cos(a)>.998) g.step(0,1);
+      else g.step(Math.sign(Math.sin(a)),0);
+    }
+    assert.ok(g.confirmClear());
     assert.deepEqual([g.phase,g.wave,g.lives],['clear',16,mode==='easy'?5:8]);
   }
 });
@@ -300,4 +307,26 @@ test('a marked big enemy drops only on the final shot, and escape pays nothing',
   g.items=[];
   step(g,240);
   assert.equal(g.items.length,0);
+});
+test('post-boss navigation has no timeout, attacks, damage or automatic confirmation',()=>{
+  const g=boss();
+  g.cat.hp=1;
+  g.fire();
+  g.fan(g.p,0,3,20);
+  assert.ok(g.bomb());
+  const {x,y}=g.cat;
+  step(g,500);
+  assert.deepEqual([g.phase,g.shots.length,g.red.length,g.cat.x,g.cat.y],['goal',0,0,x,y]);
+  assert.equal(g.confirmClear(),false);
+  g.bombs=1;
+  assert.equal(g.bomb(),false);
+  assert.equal(g.fire(),false);
+  g.die();
+  assert.equal(g.lives,3);
+  for(let i=0;i<70;i++) g.step(0,1);
+  assert.equal(g.onGoal,true);
+  step(g,500);
+  assert.equal(g.phase,'goal');
+  assert.equal(g.confirmClear(),true);
+  assert.equal(g.confirmClear(),false);
 });

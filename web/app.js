@@ -76,6 +76,8 @@ function help() {
   const hints=page==='game'?
     [[key(0)+'/'+key(1),t.move],[key(2)+'/'+key(3),t.turn],[key(4)+' / '+t.click,t.actions[4]],[key(5),t.bomb],[key(6),t.pause]]:
     [['↑↓←→',t.choose],['ENTER / '+t.click,t.ok],['ESC',t.back]];
+  if(page==='game' && game.phase==='goal')
+    hints.splice(2,2,[key(4)+' / ENTER / '+t.click,t.ok]);
   if(page==='pause') hints.splice(0,hints.length,['ESC',t.resume],['R',t.retry],['T',t.quit]);
   if(page==='title') hints.push([key(5)+' / B',t.practice]);
   const bar=document.querySelector('#help');
@@ -123,7 +125,6 @@ function complete() {
   if(game.phase==='clear' && !training && !config[clearKey()]) {
     config[clearKey()]=true;
     save();
-    play('Decision');
   }
 }
 function rows() {
@@ -203,8 +204,14 @@ function input(a) {
   if(binding) { if(a==='back') binding=false; return; }
   if(page==='game') {
     if(a==='back') show('pause');
-    else if(a==='fire' && game.fire()) play('Shoot');
-    else if(a==='bomb' && game.bomb()) {play('Decision');complete();}
+    else if(a==='fire' && game.confirmClear()) {
+      complete();
+      play('Decision');
+    } else if(a==='fire' && game.fire()) play('Shoot');
+    else if(a==='bomb' && game.bomb()) {
+      play('Decision');
+      if(game.phase==='goal') help();
+    }
     return;
   }
   if(page==='title' && a==='bomb') return show('practice');
@@ -540,6 +547,12 @@ function drawGame(g) {
     rect(48,17,160,3,stages[0][2]);
     rect(48,17,Math.round(160*c.hp/c.maxHp),3,white);
   }
+  if(g.phase==='goal'||g.phase==='clear') {
+    const {x,y,size}=CatGame.goal;
+    stageFrame(x,y,stages[0][2]);
+    label(t.done,x,y,gold,9,size,true);
+    if(g.onGoal || g.phase==='clear') ctx.drawImage(images.SelectHighlight,x-size/2,y-size/2);
+  }
   ctx.save();
   ctx.translate(Math.round(g.p.x),Math.round(g.p.y));
   ctx.rotate(g.p.a+Math.PI/2);
@@ -557,10 +570,7 @@ function drawGame(g) {
     label(g.cat?t.names[0]:fmt(Math.max(1,g.wave))+'/16',226,8,white,9,52);
     if(training) label(t.practice+(g.practice?' + '+t.shield:''),128,216,white,8);
   }
-  if(g.phase==='clear') {
-    stageFrame(128,48,stages[0][2]);
-    label(t.done,128,48,gold,9,48,true);
-  } else if(g.phase==='over') {
+  if(g.phase==='over') {
     label(t.over,128,112,gold,16);
   }
   if(g.flash) rect(0,0,256,224,white);
@@ -581,8 +591,10 @@ function frame(now) {
   while(acc>=20) {
     acc-=20;
     if(page==='game') {
+      const phase=game.phase, inside=game.onGoal;
       game.step(keys.has('right')-keys.has('left'),keys.has('up')-keys.has('down'));
-      complete();
+      if(phase!=='goal' && game.phase==='goal') help();
+      if(!inside && game.onGoal) play('Cursor');
       if(game.timer<=0) {
         if(game.phase==='clear') show(training?'practice':'title');
         else if(game.phase==='over') start(training);

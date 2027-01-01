@@ -54,7 +54,15 @@ test('title, selection, single fire, pause, retry, clear and reload',async()=>{
   run('game.inv=0; game.lives=1; game.die()');
   tick(101);
   assert.equal(run('game.lives'),3);
-  run("game.finish('clear')");
+  run("game=new CatGame(17);for(let i=0;i<220;i++)game.step();game.cat.hp=1;game.shots.push({x:128,y:64,r:2.72,vx:0,vy:0})");
+  tick(160);
+  assert.equal(run('game.phase'),'goal');
+  assert.equal(run('config.clearCat'),false);
+  tap('Enter');
+  assert.equal(run('game.phase'),'goal');
+  run('for(let i=0;i<70;i++)game.step(0,1)');
+  tap('Enter');
+  assert.equal(run('game.phase'),'clear');
   tick(100);
   assert.equal(run('page'),'title');
   assert.equal((await boot(saved)).run('config.clearCat'),true);
@@ -66,7 +74,10 @@ test('boss practice, invincibility and isolated save',async()=>{
   tick(230);
   assert.equal(run('game.phase'),'boss');
   assert.equal(run('game.practice'),true);
-  run("game.finish('clear')");
+  run("game.cat.hp=1;game.p.y=48");
+  tap('KeyX');
+  assert.equal(run('game.phase'),'goal');
+  tap('KeyZ');
   tick(100);
   assert.equal(run('page'),'practice');
   assert.deepEqual(saved,{});
@@ -190,7 +201,8 @@ test('hard survives retries, has its own save, and back revisits difficulty',asy
   assert.equal(run('cursor'),1);
   tap('Enter','Enter','Escape','KeyR');
   assert.equal(run('game.difficulty'),'hard');
-  run("game.finish('clear');complete()");
+  run("game=new CatGame(17,difficulty);for(let i=0;i<220;i++)game.step();game.damage(20);game.p.y=48");
+  tap('Enter');
   const next=await boot(saved);
   assert.equal(next.run('config.clearCatHard && !config.clearCat'),true);
   next.tap('KeyX','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowUp','Enter');
@@ -209,4 +221,26 @@ test('carrier border follows the warning and scales with the sprite',async()=>{
     assert.equal(draws.find(d=>d[0]==='SelectHighlight.png')?.[3]||0,width);
     assert.equal(run('ctx.globalAlpha'),1);
   }
+});
+test('CLEAR is behind the turtle, only highlights inside, and requires a new press',async()=>{
+  const saved={};
+  const {run,tap,press,draws,labels,tick}=await boot(saved);
+  tap('Enter','Enter','Enter');
+  run("game=new CatGame(17);for(let i=0;i<220;i++)game.step();game.cat.hp=1;game.p.y=48;game.p.a=Math.PI/2");
+  press('KeyZ');
+  tick(180);
+  assert.equal(run('game.phase'),'goal');
+  assert.ok(labels.some(l=>l[0]==='CLEAR' && l[1]===128 && l[2]===48));
+  const corners=()=>draws.findIndex(d=>d[0]==='SelectHighlight.png'&&d[1]===104&&d[2]===24);
+  assert.ok(corners()>=0 && corners()<draws.findIndex(d=>d[0]==='Tboy.png'));
+  press('KeyZ',true);
+  tap('Escape');tick(20);tap('Escape');
+  run('for(let i=0;i<20;i++)game.step(0,1)');
+  tap('Enter');
+  assert.equal(corners(),-1);
+  assert.equal(run('game.shots.length'),0);
+  assert.deepEqual(saved,{});
+  run('for(let i=0;i<20;i++)game.step(0,-1)');
+  tap('KeyZ');
+  assert.equal(run('config.clearCat'),true);
 });

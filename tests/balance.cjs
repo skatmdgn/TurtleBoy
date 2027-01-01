@@ -16,7 +16,7 @@ function probe(seed,interval,start) {
     die();
     if(g.lives<lives) losses.push([g.cat?17:g.wave,cause||'unknown']);
   };
-  while(g.tick<12000 && !['clear','over'].includes(g.phase)) {
+  while(g.tick<12000 && !['goal','clear','over'].includes(g.phase)) {
     if(g.phase==='boss') arrived=true;
     if(g.active && g.tick>=next) {
       next=g.tick+interval+Math.floor(random()*3);
@@ -54,7 +54,7 @@ function probe(seed,interval,start) {
     }
     g.step(turn,move);
   }
-  return {arrived,won:g.phase==='clear',losses,wave:arrived?17:g.wave};
+  return {arrived,won:g.phase==='goal'||g.phase==='clear',losses,wave:arrived?17:g.wave};
 }
 for(const start of [1,17]) for(const delay of [15,9,5]) {
   const result=Array.from({length:runs},(_,i)=>probe(i+1,delay,start));

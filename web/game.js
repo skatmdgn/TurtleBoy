@@ -124,6 +124,8 @@ const CatGame = (() => {
   function spawn() { return {x:128,y:176,a:-Math.PI/2}; }
 
   class Game {
+    // StageCat.unity: Clear at (0,4), SelectBar 3x3 world units.
+    static goal=Object.freeze({x:128,y:48,size:48});
     static masks=masks;
     static formation(spec) { return row(spec); }
     constructor(wave=1,difficulty='easy',random=Math.random) {
@@ -209,7 +211,20 @@ const CatGame = (() => {
       if(c.guard && n===1) return;
       c.guard=20;
       c.hp=Math.max(0,c.hp-n);
-      if(!c.hp) this.finish('clear');
+      if(!c.hp) {
+        this.phase='goal';
+        this.clear();
+        this.inv=this.cool=this.blocked=0;
+      }
+    }
+    get onGoal() {
+      const {x,y,size}=Game.goal;
+      return this.phase==='goal' && Math.abs(this.p.x-x)<=size/2 && Math.abs(this.p.y-y)<=size/2;
+    }
+    confirmClear() {
+      if(!this.onGoal) return false;
+      this.finish('clear');
+      return true;
     }
     finish(phase) {
       this.phase=phase;
@@ -374,6 +389,7 @@ const CatGame = (() => {
       const extent=(forward,side)=>Math.max(...hull.map(([x,y])=>x*Math.abs(side)+y*forward));
       p.x=clamp(p.x,extent(-dx,dy),256-extent(dx,dy));
       p.y=clamp(p.y,extent(-dy,dx),224-extent(dy,dx));
+      if(this.phase==='goal') return;
       if(this.phase==='waves') {
         this.scroll=(this.scroll+48*dt)%240;
         this.scrollItems();

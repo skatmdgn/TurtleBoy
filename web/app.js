@@ -436,7 +436,7 @@ function menus() {
     option(6,t.back,128,208,30,10,true);
   } else if(page==='practice') {
     label(t.practice,128,37,white,16);
-    menu(67,27);
+    menu(80,27);
     label(t.noSave,128,204,white,8);
   } else {
     label(t.settings[['play','audio','keys'].indexOf(page)]||t.menu[1],128,18,white,14,90);
@@ -591,7 +591,7 @@ async function init() {
     s.volume=music?.38:.55;
   }
   if(location.protocol!=='file:') {
-    try { pack=await (await fetch('web/text.json',{cache:'no-store'})).json(); }
+    try { pack=await (await fetch('web/text.json?v=5',{cache:'no-store'})).json(); }
     catch(err) { console.warn(err); }
   }
   t=pack[config.lang];

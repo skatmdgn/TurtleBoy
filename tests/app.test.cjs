@@ -138,9 +138,19 @@ test('stage arrows wrap within each row and keep vertical links',async()=>{
   }
 });
 test('practice offers standard waves, shield, start and back',async()=>{
-  const {run,tap}=await boot();
+  const {run,tap,labels,tick}=await boot();
   tap('KeyX');
-  assert.equal(run('rows().length'),4);
+  for(const lang of ['ko','en']) {
+    run('config.lang="'+lang+'"; t=pack[config.lang]');
+    tick();
+    const strings=JSON.parse(read('text.json'))[lang];
+    assert.deepEqual(labels.map(l=>l[0]),[
+      strings.practice,'< '+strings.wave+' 01 >',strings.shield+'  '+strings.off,
+      strings.menu[0],strings.back,strings.noSave
+    ]);
+    assert.equal(run('buttons.map(b=>b.i).join()'),'0,1,2,3');
+    assert.equal(run('buttons.every((b,i)=>b.y===80+i*27)'),true);
+  }
   tap('ArrowUp','Enter');
   assert.equal(run('page'),'title');
 });

@@ -14,7 +14,7 @@ async function boot(saved={}) {
       draws.push([img.src.split('/').pop(),...args]);
     }};
   let frame,clock=0;
-  const canvas={getContext:()=>ctx,addEventListener:(k,f)=>events[k]=f};
+  const canvas={getBoundingClientRect:()=>({left:0,top:0,width:256,height:224}),getContext:()=>ctx,addEventListener:(k,f)=>events[k]=f};
   const env=vm.createContext({
     console,location:{protocol:'file:'},navigator:{},
     window:{addEventListener:(k,f)=>events[k]=f},
@@ -31,7 +31,8 @@ async function boot(saved={}) {
   const press=(code,repeat=false)=>events.keydown({code,repeat,preventDefault:noop});
   const tap=(...codes)=>codes.forEach(code=>{press(code);events.keyup({code});tick();});
   tick();
-  return {run,tap,tick,press,draws,labels};
+  const pointer=(type,x,y)=>{ events[type]({clientX:x,clientY:y,button:0,pointerType:'mouse'});tick(); };
+  return {run,tap,tick,press,draws,labels,pointer};
 }
 test('offline text matches JSON and both locales have all keys',async()=>{
   const {run}=await boot();
@@ -243,4 +244,71 @@ test('CLEAR is behind the turtle, only highlights inside, and requires a new pre
   run('for(let i=0;i<20;i++)game.step(0,-1)');
   tap('KeyZ');
   assert.equal(run('config.clearCat'),true);
+});
+test('cleared Cat cannot be hovered, clicked or selected and is skipped in both directions',async()=>{
+  const {run,tap,draws,labels,pointer}=await boot();
+  run('config.clearCat=true');
+  tap('Enter','Enter');
+  assert.equal(run('cursor'),1);
+  assert.ok(labels.some(l=>l[0]==='CLEAR'));
+  pointer('pointermove',192,104);
+  assert.ok(!draws.some(d=>d[0]==='SelectHighlight.png'));
+  pointer('pointerdown',192,104);
+  assert.equal(run('page'),'select');
+  for(const [key,i] of [['Left',1],['Right',1],['Up',4],['Right',5],['Down',3],['Up',5]]) {
+    tap('Arrow'+key);
+    assert.equal(run('cursor'),i);
+  }
+  run('cursor=0;highlight=true');
+  tap('Enter');
+  assert.equal(run('page'),'select');
+  assert.ok(!draws.some(d=>d[0]==='SelectHighlight.png'));
+  tap('Escape','ArrowDown','Enter','Enter');
+  assert.equal(run('game.difficulty'),'hard');
+});
+test('title X and B are independent of bindings and reset preserves options',async()=>{
+  const saved={};
+  const {run,tap}=await boot(saved);
+  run("config.clearCat=config.clearCatHard=true;config.bgm=3;config.keys[5]='KeyV';save()");
+  tap('KeyX');
+  assert.equal(run('page'),'practice');
+  tap('Escape','KeyB');
+  assert.equal(run('page'),'resetProgress');
+  tap('Enter');
+  assert.equal(run('config.clearCat && config.clearCatHard'),true);
+  tap('KeyB','ArrowDown','Escape');
+  assert.equal(run('config.clearCat && config.clearCatHard'),true);
+  tap('KeyB','ArrowDown','Enter');
+  const next=await boot(saved);
+  assert.equal(next.run('!config.clearCat && !config.clearCatHard'),true);
+  assert.equal(next.run('config.bgm'),3);
+  assert.equal(next.run('config.keys[5]'),'KeyV');
+  next.tap('Enter','Enter','Enter');
+  assert.equal(next.run('page'),'game');
+});
+test('difficulty and practice hover use just the original cursor beside the label',async()=>{
+  const {tap,run,pointer,draws}=await boot();
+  run('ctx.fillRect=()=>{if(ctx.fillStyle!=="black") throw Error("extra hover rectangle")}');
+  for(const [key,y] of [['Enter',124],['KeyX',122]]) {
+    tap(key);
+    pointer('pointermove',128,y);
+    const cursors=draws.filter(d=>d[0]==='Highlight.png');
+    assert.equal(cursors.length,1);
+    assert.ok(cursors[0][5]<128);
+    pointer('pointermove',0,0);
+    assert.equal(draws.some(d=>d[0]==='Highlight.png'),false);
+    tap('Escape');
+  }
+});
+test('holding pad B cannot confirm reset and X opens practice',async()=>{
+  const {run,tick}=await boot();
+  run('config.clearCat=true;const padButtons=Array.from({length:16},()=>({pressed:false}));navigator.getGamepads=()=>[{buttons:padButtons,axes:[0,0]}];padButtons[1].pressed=true');
+  tick(30);
+  assert.equal(run('page'),'resetProgress');
+  run('padButtons[1].pressed=false');tick();
+  run('padButtons[1].pressed=true');tick();
+  assert.equal(run('page'),'title');
+  assert.equal(run('config.clearCat'),true);
+  run('padButtons[1].pressed=false;padButtons[2].pressed=true');tick();
+  assert.equal(run('page'),'practice');
 });

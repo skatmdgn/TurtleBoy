@@ -79,7 +79,10 @@ const offlineText = {
     ],
     "difficulty": "난이도 선택",
     "easy": "쉬움",
-    "hard": "어려움"
+    "hard": "어려움",
+    "resetProgress": "초기화",
+    "resetPrompt": "두 난이도의 클리어 기록을\n모두 지울까요?",
+    "cancel": "취소"
   },
   "en": {
     "menu": [
@@ -160,6 +163,9 @@ const offlineText = {
     ],
     "difficulty": "DIFFICULTY",
     "easy": "EASY",
-    "hard": "HARD"
+    "hard": "HARD",
+    "resetProgress": "RESET",
+    "resetPrompt": "ERASE CLEAR RECORDS\nFOR BOTH DIFFICULTIES?",
+    "cancel": "CANCEL"
   }
 };

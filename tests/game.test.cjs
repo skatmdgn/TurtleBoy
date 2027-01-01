@@ -330,3 +330,20 @@ test('post-boss navigation has no timeout, attacks, damage or automatic confirma
   assert.equal(g.confirmClear(),true);
   assert.equal(g.confirmClear(),false);
 });
+test('a lethal shot clears all remaining bullets immediately and locks fire until exit',()=>{
+  for(const mode of ['easy','hard']) {
+    const g=new Game(17,mode);
+    step(g,220);
+    g.cat.hp=1;
+    g.fan(g.cat,0,3,30);
+    g.shots.push({x:128,y:64,vx:0,vy:0,r:2.72},{x:10,y:20,vx:160,vy:0,hot:true,r:2.72});
+    g.projectiles();
+    assert.deepEqual([g.phase,g.red.length,g.shots.length],['goal',0,0]);
+    g.bombs=2;
+    for(let i=0;i<200;i++) {g.step();assert.ok(!g.fire()&&!g.bomb());}
+    assert.deepEqual([g.red.length,g.shots.length,g.bombs],[0,0,2]);
+    g.p.y=48;
+    assert.ok(g.confirmClear());
+    assert.equal(g.fire(),false);
+  }
+});

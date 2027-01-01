@@ -16,6 +16,7 @@ function save(){ try {localStorage.setItem(storage,JSON.stringify(config));} cat
 let pack=offlineText, t=pack[config.lang];
 let difficulty='easy';
 const clearKey=()=>difficulty==='hard'?'clearCatHard':'clearCat';
+const clearedStage=i=>i===0 && config[clearKey()];
 let page='title',cursor=0,game,training=false,shield=false,wave=1,binding=false;
 let highlight=false,lockedUntil=0, paused=false, pauseStart=0;
 let scale=1;
@@ -79,15 +80,17 @@ function help() {
   if(page==='game' && game.phase==='goal')
     hints.splice(2,2,[key(4)+' / ENTER / '+t.click,t.ok]);
   if(page==='pause') hints.splice(0,hints.length,['ESC',t.resume],['R',t.retry],['T',t.quit]);
-  if(page==='title') hints.push([key(5)+' / B',t.practice]);
+  if(page==='title') hints.push(['X',t.practice],['B',t.resetProgress]);
+  const middle=document.querySelector('[data-btn=back]');
+  if(middle) middle.textContent=page==='title'?'X':'Ⅱ';
   const bar=document.querySelector('#help');
   bar.replaceChildren();
   for(const [k,d] of hints) {
     const span=document.createElement('span'), b=document.createElement('b');
     b.textContent=k;
     span.append(b,' '+d);
-    if(d===t.practice) {
-      span.onclick=()=>input('bomb');
+    if(page==='title' && (k==='X'||k==='B')) {
+      span.onclick=()=>input(k==='X'?'practice':'resetProgress');
       span.className='practice';
     }
     if(page==='pause') {
@@ -108,7 +111,8 @@ function show(name) {
   highlight=false;
   lockedUntil=0;
   binding=false;
-  cursor=name==='difficulty' && difficulty==='hard'?1:0;
+  cursor=(name==='difficulty' && difficulty==='hard') || (name==='select' && clearedStage(0))?1:0;
+  if(name==='resetProgress') highlight=true;
   buttons=[];
   held.clear();
   help();
@@ -131,6 +135,7 @@ function rows() {
   const toggle=b=>b?t.on:t.off;
   switch(page) {
     case 'title': return t.menu;
+    case 'resetProgress': return [t.cancel,t.resetProgress];
     case 'difficulty': return [t.easy,t.hard,t.back];
     case 'select': return [...t.names,t.back];
     case 'options': return [...t.settings,t.back];
@@ -143,9 +148,16 @@ function rows() {
   }
 }
 function choose(dir=1) {
+  if(page==='select' && clearedStage(cursor)) return;
   play('Decision');
   switch(page) {
     case 'title': return show(cursor?'options':'difficulty');
+    case 'resetProgress':
+      if(cursor===1) {
+        config.clearCat=config.clearCatHard=false;
+        save();
+      }
+      return show('title');
     case 'difficulty':
       if(cursor===2) return show('title');
       difficulty=cursor?'hard':'easy';
@@ -214,7 +226,7 @@ function input(a) {
     }
     return;
   }
-  if(page==='title' && a==='bomb') return show('practice');
+  if(page==='title' && (a==='practice'||a==='resetProgress')) return show(a);
   if(a==='back') {
     play('Cancel');
     show(page==='select'?'difficulty':page==='pause'?'game':['keys','play','audio'].includes(page)?'options':paused?'pause':'title');
@@ -229,10 +241,11 @@ function input(a) {
     else if(page==='select') {
       if(a==='left'||a==='right') {
         // Mouse / Snake, Dog / Cat, Frog / Monkey, Back.
-        const row=[[4,5],[1,0],[2,3],[6]].find(r=>r.includes(cursor));
+        const row=[[4,5],[1,0],[2,3],[6]].find(r=>r.includes(cursor)).filter(i=>!clearedStage(i));
         cursor=row[(row.indexOf(cursor)+d+row.length)%row.length];
       } else {
-        cursor=(a==='up'?[5,4,1,0,2,3,2]:[3,2,6,6,1,0,4])[cursor];
+        const links=a==='up'?[5,4,1,0,2,3,2]:[3,2,6,6,1,0,4];
+        do { cursor=links[cursor]; } while(clearedStage(cursor));
       }
       lockedUntil=0;
     } else cursor=(cursor+d+count)%count;
@@ -240,6 +253,8 @@ function input(a) {
   }
 }
 function mapping(code) {
+  if(page==='title' && code==='KeyX') return 'practice';
+  if(page==='title' && code==='KeyB') return 'resetProgress';
   const fixed={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'fire',Escape:'back'};
   return fixed[code]||actions[config.keys.indexOf(code)];
 }
@@ -312,12 +327,15 @@ const touch=new Map();
 for(const b of document.querySelectorAll('button')) {
   b.onpointerdown=e=>{
     b.setPointerCapture(e.pointerId);
-    touch.set(e.pointerId,b.dataset.btn);
-    input(b.dataset.btn);
+    let action=b.dataset.btn;
+    if(page==='title' && action==='back') action='practice';
+    if(page==='title' && action==='bomb') action='resetProgress';
+    touch.set(e.pointerId,action);
+    input(action);
   };
   b.onlostpointercapture=e=>touch.delete(e.pointerId);
 }
-let pad=[];
+let pad=[], previousButtons=[];
 function controls() {
   let p;
   try { p=navigator.getGamepads?.()?.[0]; } catch { /* Gamepad API disabled */ }
@@ -335,7 +353,19 @@ function controls() {
   }
   const now=p?actions.filter((_,i)=>p.buttons[[12,13,14,15,...config.pad][i]]?.pressed ||
     (i<4 && p.axes[config.axes[i<2?0:1]]*config.invert[i<2?0:1]*(i%2?1:-1)>.55)):[];
-  for(const a of now) if(!pad.includes(a) && !binding && !capturing) input(a);
+  // Use physical button edges so holding B across a screen change cannot confirm a reset.
+  const pressed=p?Array.from(p.buttons,b=>b.pressed):[];
+  if(!binding && !capturing) {
+    const title=page==='title', reset=page==='resetProgress';
+    for(const a of now) if(!pad.includes(a) && (!(title||reset)||actions.indexOf(a)<4)) input(a);
+    if(title||reset) {
+      const shortcuts=title?['fire','resetProgress','practice']:['fire','back'];
+      const i=shortcuts.findIndex((_,j)=>pressed[j]&&!previousButtons[j]);
+      if(i>=0) input(shortcuts[i]);
+      else if(pressed[9]&&!previousButtons[9]) input('back');
+    }
+  }
+  previousButtons=pressed;
   pad=now;
   return new Set([...pad,...touch.values(),...[...held].map(mapping)]);
 }
@@ -398,16 +428,8 @@ function stars(scroll) {
 }
 function menu(y,gap,size=12) {
   rows().forEach((s,i)=>{
-    const cy=y+i*gap, active=cursor===i;
-    if(active) {
-      rect(36,cy-gap/2+1,184,gap-2,'#091d31');
-      for(let n=0;n<4;n++) {
-        rect(43+n,cy-3+n,1,7-2*n,gold);
-        rect(213-n,cy-3+n,1,7-2*n,gold);
-      }
-    }
-    label(s,128,cy,active?gold:white,size,154);
-    buttons.push({i,x:128,y:cy,w:192,h:gap});
+    const width=Math.min(154,Math.max(30,s.length*size));
+    option(i,s,128,y+i*gap,width,size);
   });
 }
 // Unity UI coordinates below include the original RectTransform pivots.
@@ -438,15 +460,21 @@ function menus() {
     option(0,t.menu[0],128,138,70);
     option(1,t.menu[1],128,166,70);
     label(t.copyright,128,201,white,10,150,true);
+  } else if(page==='resetProgress') {
+    t.resetPrompt.split('\n').forEach((line,i)=>label(line,128,61+i*18,white,11,236));
+    menu(128,30);
   } else if(page==='difficulty') {
     label(t.difficulty,128,44,white,16);
     menu(92,32);
   } else if(page==='select') {
     stages.forEach(([x,y,color],i)=>{
       stageFrame(x,y,color);
+      if(clearedStage(i)) {
+        label(t.done,x,y,gold,9,48,true);
+        return;
+      }
       if(highlight && cursor===i) ctx.drawImage(images.SelectHighlight,x-24,y-24);
-      if(i===0 && config[clearKey()]) label(t.done,x,y,gold,9,48,true);
-      else art(faces[i],x,y,24);
+      art(faces[i],x,y,24);
       buttons.push({x,y,w:48,h:48,i});
     });
     const lines=(time<lockedUntil?t.locked:t.select).split('\n');
@@ -619,7 +647,7 @@ async function init() {
     s.volume=music?.38:.55;
   }
   if(location.protocol!=='file:') {
-    try { pack=await (await fetch('web/text.json?v=7',{cache:'no-store'})).json(); }
+    try { pack=await (await fetch('web/text.json?v=10',{cache:'no-store'})).json(); }
     catch(err) { console.warn(err); }
   }
   t=pack[config.lang];

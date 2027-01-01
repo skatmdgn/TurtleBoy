@@ -7,13 +7,15 @@ const faces=['Cat','Dog','Frog','Monkey','Mouse','Snake'];
 const actions=['up','down','left','right','fire','bomb','back'];
 const defaults=['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','Escape'];
 const storage='TurtleBoy.v1';
-let config={scale:3,onPad:false,axes:[1,0],invert:[1,1],pad:[1,0,9],lang:'ko',sound:true,bgm:10,sfx:10,keys:defaults.slice(),clearCat:false};
+let config={scale:3,onPad:false,axes:[1,0],invert:[1,1],pad:[1,0,9],lang:'ko',sound:true,bgm:10,sfx:10,keys:defaults.slice(),clearCat:false,clearCatHard:false};
 try {
   const data=JSON.parse(localStorage.getItem(storage));
   if(data && offlineText[data.lang] && data.keys?.length===7) Object.assign(config,data);
 } catch {}
 function save(){ try {localStorage.setItem(storage,JSON.stringify(config));} catch {} }
 let pack=offlineText, t=pack[config.lang];
+let difficulty='easy';
+const clearKey=()=>difficulty==='hard'?'clearCatHard':'clearCat';
 let page='title',cursor=0,game,training=false,shield=false,wave=1,binding=false;
 let highlight=false,lockedUntil=0, paused=false, pauseStart=0;
 let scale=1;
@@ -104,7 +106,7 @@ function show(name) {
   highlight=false;
   lockedUntil=0;
   binding=false;
-  cursor=0;
+  cursor=name==='difficulty' && difficulty==='hard'?1:0;
   buttons=[];
   held.clear();
   help();
@@ -112,14 +114,14 @@ function show(name) {
 }
 function start(practice) {
   training=practice;
-  game=new CatGame(training?wave:1);
+  game=new CatGame(training?wave:1,difficulty);
   if(sounds["Let's Get Start"]) sounds["Let's Get Start"].currentTime=0;
   game.practice=training && shield;
   show('game');
 }
 function complete() {
-  if(game.phase==='clear' && !training && !config.clearCat) {
-    config.clearCat=true;
+  if(game.phase==='clear' && !training && !config[clearKey()]) {
+    config[clearKey()]=true;
     save();
     play('Decision');
   }
@@ -128,12 +130,13 @@ function rows() {
   const toggle=b=>b?t.on:t.off;
   switch(page) {
     case 'title': return t.menu;
+    case 'difficulty': return [t.easy,t.hard,t.back];
     case 'select': return [...t.names,t.back];
     case 'options': return [...t.settings,t.back];
     case 'play': return [...t.sizes,t.full,t.language,t.pd,t.back];
     case 'audio': return [...t.audio,t.sound,t.back];
     case 'keys': return [...t.actions.map((s,i)=>s+'   '+(binding&&i===cursor?t.press:key(i))),t.reset,t.back];
-    case 'practice': return ['< '+(wave===17?t.boss:t.wave+' '+fmt(wave))+' >',t.shield+'  '+toggle(shield),t.menu[0],t.back];
+    case 'practice': return ['< '+(wave===17?t.boss:t.wave+' '+fmt(wave))+' >',t.shield+'  '+toggle(shield),t.menu[0],'< '+t[difficulty]+' >',t.back];
     case 'pause': return [t.menu[1],t.retry,t.quit];
     default: return [];
   }
@@ -141,10 +144,14 @@ function rows() {
 function choose(dir=1) {
   play('Decision');
   switch(page) {
-    case 'title': return show(cursor?'options':'select');
+    case 'title': return show(cursor?'options':'difficulty');
+    case 'difficulty':
+      if(cursor===2) return show('title');
+      difficulty=cursor?'hard':'easy';
+      return show('select');
     case 'select':
       if(!cursor) start(false);
-      else if(cursor===6) show('title');
+      else if(cursor===6) show('difficulty');
       else { lockedUntil=time+1000; play('Cancel'); }
       break;
     case 'options': return show(['play','audio','keys',paused?'pause':'title'][cursor]);
@@ -180,6 +187,7 @@ function choose(dir=1) {
       if(!cursor) wave=(wave-1+dir+17)%17+1;
       else if(cursor===1) shield=!shield;
       else if(cursor===2) start(true);
+      else if(cursor===3) difficulty=difficulty==='easy'?'hard':'easy';
       else show('title');
       break;
     case 'pause':
@@ -202,12 +210,12 @@ function input(a) {
   if(page==='title' && a==='bomb') return show('practice');
   if(a==='back') {
     play('Cancel');
-    show(page==='pause'?'game':['keys','play','audio'].includes(page)?'options':paused?'pause':'title');
+    show(page==='select'?'difficulty':page==='pause'?'game':['keys','play','audio'].includes(page)?'options':paused?'pause':'title');
   } else if(a==='fire') choose();
   else if(['left','right','up','down'].includes(a)) {
     highlight=true;
     const d=a==='up'||a==='left'?-1:1;
-    if(page==='practice' && cursor===0 && (a==='left'||a==='right')) return choose(d);
+    if(page==='practice' && (cursor===0||cursor===3) && (a==='left'||a==='right')) return choose(d);
     const count=rows().length;
     if(page==='audio' && cursor<2 && (a==='left'||a==='right')) return choose(d);
     if(page==='play' && cursor<4 && (a==='left'||a==='right')) cursor^=1;
@@ -423,11 +431,14 @@ function menus() {
     option(0,t.menu[0],128,138,70);
     option(1,t.menu[1],128,166,70);
     label(t.copyright,128,201,white,10,150,true);
+  } else if(page==='difficulty') {
+    label(t.difficulty,128,44,white,16);
+    menu(92,32);
   } else if(page==='select') {
     stages.forEach(([x,y,color],i)=>{
       stageFrame(x,y,color);
       if(highlight && cursor===i) ctx.drawImage(images.SelectHighlight,x-24,y-24);
-      if(i===0 && config.clearCat) label(t.done,x,y,gold,9,48,true);
+      if(i===0 && config[clearKey()]) label(t.done,x,y,gold,9,48,true);
       else art(faces[i],x,y,24);
       buttons.push({x,y,w:48,h:48,i});
     });
@@ -435,8 +446,8 @@ function menus() {
     lines.forEach((line,i)=>label(line,128,104+(i-(lines.length-1)/2)*14,white,12,70));
     option(6,t.back,128,208,30,10,true);
   } else if(page==='practice') {
-    label(t.practice,128,37,white,16);
-    menu(80,27);
+    label(t.practice,128,33,white,16);
+    menu(68,27);
     label(t.noSave,128,204,white,8);
   } else {
     label(t.settings[['play','audio','keys'].indexOf(page)]||t.menu[1],128,18,white,14,90);
@@ -498,7 +509,6 @@ function drawMob(g,m) {
   ctx.rotate((m.a??Math.PI/2)-Math.PI/2);
   art(name,0,0,m.size,m.size,frame);
   ctx.restore();
-  if(m.carrier && blink) ctx.drawImage(images.SelectHighlight,Math.round(x)-11,Math.round(y)-11,22,22);
   ctx.globalAlpha=1;
 }
 function drawBoss(c) {
@@ -512,7 +522,7 @@ function drawGame(g) {
   if(g.phase==='exit') stars(g.scroll+(1-g.timer/g.exitTicks)*(480-g.scroll));
   else if(!g.cat) stars(g.scroll);
   for(const m of g.mobs) drawMob(g,m);
-  if(g.item) art('Pow1',g.item.x,g.item.y,16);
+  for(const item of g.items) art(item.type==='life'?'Pow2':'Pow1',item.x,item.y,16);
   const c=g.cat;
   if(c && c.hp) {
     ctx.save();
@@ -581,7 +591,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 async function init() {
-  const files=['Logo','Space','Highlight','SelectBar','SelectHighlight','Bullet','Player/Tboy','Player/Pow1',
+  const files=['Logo','Space','Highlight','SelectBar','SelectHighlight','Bullet','Player/Tboy','Player/Pow1','Player/Pow2',
     'Enemies/Mon2','Enemies/Mon4','Enemies/Mon6',...[...faces,'Rabbit'].map(f=>'Enemies/Boss/'+f)];
   for(const name of ['Decision','Cursor','Cancel','Shoot',"Let's Get Start",'Turtle Boy','Pause Theme']) {
     const music=['Turtle Boy','Pause Theme',"Let's Get Start"].includes(name);
@@ -592,7 +602,7 @@ async function init() {
     s.volume=music?.38:.55;
   }
   if(location.protocol!=='file:') {
-    try { pack=await (await fetch('web/text.json?v=5',{cache:'no-store'})).json(); }
+    try { pack=await (await fetch('web/text.json?v=7',{cache:'no-store'})).json(); }
     catch(err) { console.warn(err); }
   }
   t=pack[config.lang];

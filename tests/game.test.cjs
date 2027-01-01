@@ -12,7 +12,7 @@ test('turn 90 degrees, move and reverse',()=>{
   const g=new Game();
   for(let i=0;i<20;i++) g.step(1,0);
   g.step(0,1);
-  assert.ok(Math.abs(g.p.x-129.6)<.001);
+  assert.ok(Math.abs(g.p.x-129.84)<.001);
   g.step(0,-1);
   assert.equal(g.p.x,128);
 });
@@ -52,32 +52,50 @@ test('cooldown and hard cap, a real hit frees exactly one slot',()=>{
     step(g,1);
   }
   assert.ok(!g.fire());
-  g.mobs=[{x:128,y:130,r:4,hp:1,age:1}];
+  g.mobs=[{x:128,y:130,a:Math.PI/2,size:16,hp:1,age:1}];
   g.projectiles();
   assert.equal(g.shots.length,15);
   assert.ok(g.fire());
   assert.equal(g.shots.length,16);
 });
-test('bomb drops, pickup and cleanup spare future spawns',()=>{
-  for(const wave of [4,8,13]) {
-    const g=new Game(wave);
-    g.practice=true;
-    step(g,75);
-    const m=g.mobs.find(m=>m.carrier);
-    while(!m.entered) g.step();
-    g.shots.push({x:m.x,y:m.y,r:2.72,vx:0,vy:0});
+test('both drops immediately scroll during wave gaps, stack independently and expire',()=>{
+  for(const mode of ['easy','hard']) {
+    const rolls=[0,mode==='hard'?.08:.18,.99];
+    const g=new Game(1,mode,()=>rolls.shift());
+    g.timer=500;
+    for(const x of [24,72,128]) g.remove({x,y:50});
+    assert.deepEqual(g.items.map(i=>i.type),['life','bomb']);
     g.step();
-    assert.ok(g.item);
-    Object.assign(g.p,{x:g.item.x,y:g.item.y});
-    g.step();
-    assert.equal(g.bombs,2);
-    g.fire();
-    g.fan(g.p,0,3,10);
-    const pending=g.mobs.filter(e=>e.age < -e.warning);
-    assert.ok(g.bomb());
-    assert.deepEqual(g.mobs,pending);
-    assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length],[1,50,0,0]);
+    for(const item of g.items) assert.equal(item.y,50+g.scroll);
+    step(g,49);
+    assert.ok(Math.abs(g.items[0].y-98)<1e-8);
+    step(g,150);
+    assert.equal(g.items.length,0);
+    assert.equal(g.lives,3);
   }
+});
+test('only actual pickups award a life or bomb and the last drop survives the last kill',()=>{
+  const g=new Game(16,'easy',()=>0);
+  g.wave=16;
+  g.mobs=[{x:50,y:40,a:Math.PI/2,age:1,size:16,hp:1}];
+  g.shots=[{x:50,y:40,vx:0,vy:0,r:2.72}];
+  g.projectiles();
+  g.step();
+  assert.equal(g.phase,'waves');
+  assert.equal(g.items[0].type,'life');
+  g.items.push({x:50,y:41,type:'bomb'});
+  Object.assign(g.p,{x:50,y:41});
+  g.step();
+  assert.deepEqual([g.lives,g.bombs,g.items.length,g.phase],[4,2,0,'exit']);
+});
+test('bomb cleanup spares future arrivals and cannot farm drops',()=>{
+  const g=new Game(3,'easy',()=>0);
+  step(g,75);
+  g.fire();g.fan(g.p,0,3,10);
+  const pending=g.mobs.filter(e=>e.age < -e.warning);
+  assert.ok(g.bomb());
+  assert.deepEqual(g.mobs,pending);
+  assert.deepEqual([g.bombs,g.inv,g.red.length,g.shots.length,g.items.length],[0,50,0,0,0]);
 });
 test('all waves, exit, flash, intro and solo Cat',()=>{
   const g=new Game();
@@ -151,11 +169,11 @@ test('paired shots inherit both local offsets and signed ten degree rotations',(
       assert.ok(Math.abs(s.a-a+sign*Math.PI/18)<1e-6);
       if(!i) continue;
       const prev={...s};g.projectiles();
-      assert.ok(Math.abs(Math.hypot(s.x-prev.x,s.y-prev.y)-2.08)<1e-6);
+      assert.ok(Math.abs(Math.hypot(s.x-prev.x,s.y-prev.y)-1.92)<1e-6);
     }
   }
 });
-test('midpoint restores at most one life once and respawn refills only an empty bomb slot',()=>{
+test('midpoint never grants a life and respawn refills only an empty bomb slot',()=>{
   for(const lives of [1,2,3]) {
     const g=new Game(8);
     assert.equal(g.bombs,1);
@@ -163,11 +181,11 @@ test('midpoint restores at most one life once and respawn refills only an empty 
     g.practice=true;
     while(g.wave<9 && g.tick<1000) g.step();
     assert.equal(g.wave,9);
-    assert.equal(g.lives,Math.min(3,lives+1));
-    assert.equal(!!g.recovery,lives<3);
+    assert.equal(g.lives,lives);
+    assert.equal(g.recovery,0);
     step(g,66);
     assert.equal(g.recovery,0);
-    assert.equal(g.lives,Math.min(3,lives+1));
+    assert.equal(g.lives,lives);
   }
   for(const bombs of [0,1,2]) {
     const g=new Game();
@@ -185,5 +203,63 @@ test('each straight formation leaves a route without shooting',()=>{
       const lanes=g.mobs.filter(m=>m.side===side && m.kind==='line').map(m=>m[column]);
       if(lanes.length>1) assert.ok(lanes.some((x,i)=>i && x-lanes[i-1]>=32));
     }
+  }
+});
+test('visible head, flippers and feet take damage, transparent corners do not',()=>{
+  for(const mode of ['easy','hard']) for(const rotation of [0,Math.PI/2,Math.PI,3*Math.PI/2]) {
+    for(const [dx,dy,hit] of [[0,-14,true],[10,1,true],[5,14,true],[7,-10,false],[10,-8,false],[0,-15,false]]) {
+      for(const own of [false,true]) {
+        const g=new Game(1,mode);
+        g.p.a+=rotation;
+        const shot={x:g.p.x+dx*Math.cos(rotation)-dy*Math.sin(rotation),
+          y:g.p.y+dx*Math.sin(rotation)+dy*Math.cos(rotation),a:0,r:2.72,vx:0,vy:0,hot:true};
+        if(!own) shot.x-=g.rules.red*.02;
+        (own?g.shots:g.red).push(shot);
+        g.projectiles();
+        assert.equal(g.lives,hit?2:3,[mode,rotation,dx,dy,own].join('/'));
+      }
+    }
+  }
+});
+test('hard uses the earlier combat profile and is playable through the solo phase',()=>{
+  const g=new Game(1,'hard');
+  assert.equal(g.bombs,0);
+  g.die();
+  assert.deepEqual([g.bombs,g.inv],[0,100]);
+  g.practice=true;
+  while(g.phase!=='boss' && g.tick<10000) g.step();
+  assert.deepEqual([g.wave,g.phase,g.cat.hp,g.mobs.length],[16,'boss',20,0]);
+});
+
+// Each character encodes ten 50 Hz steps of turn, thrust and one button press.
+// Generated with a 36-tick lookahead, then replayed on unmodified game instances.
+test('both stages can be cleared with normal controls and no invincibility cheat',()=>{
+  const inputs={
+    easy: 'aaaaaaaaahdddddpdeeegdelffbbaaaaaaacddjddgapddqdeeedaccfffaaaaaaddddeeegddddagebhdeeeadaee'+
+      'edddaaaaaaaagdddddddddddddddddddddddqjaaaaaaaaaaaaagdpgddemhdedddgddaaaaaaaaaaggdddddddddh'+
+      'ddddbedcffeeeepdaddemaaaaaagddddddddeddddhddddbkdgfhddadademaaaaaaaadddddaddnejaaaaaaaaaaa'+
+      'acapmdjqidaaaaaaaaaagidadddddkdgdademieeeeddiceedngdffeeaaaaaaaaaaaaaddddadddgadddddaeeddd'+
+      'adddddaaaaaaaaaaaddjjajdaiaibpemhdneaaaaaaaaaaaaaggidddddddddjdddhlfjmheedddddddhddddeeaaa'+
+      'aaaaaaagecpenerofcffeeemdgaaaaaaaaaaaaadddddddddaddddddddgkdkbbbaaaaaaaadpjajaddgeeeffkead'+
+      'amdddhjdddddddddhdddeeaaaaeeeeeeeeeeeeeeeeeeeeeemmjmmmmmnnnnnnnnmmnmjvmvmaaapkmjmmmmmnnnaa'+
+      'aa',
+    hard: 'aaaaaaaaadaddiarmgemiiigcaaaaaaaehjpdroehmeeeaaaaaaaaaaaaddeeegeeaahhddgbhiddgaeegdddaaaaa'+
+      'aaaaaaabieeeeeemdddddddifcofcaaaaaaaaaaaaacddpmjmdmajajaaaaaaagggeddddeeedgjgadailfedebcad'+
+      'djaaaaaaaaaaadmddddgbgddeeegagapdmedddidddaaaaaaaaaaaghgmdkeeedlfhpdjaaaaaaaaaaggppmkbaaaa'+
+      'aaaaaaaaajjjdhhigggmddhjddddadeeeeeadaaaaaaaaaaaagheeeeediaddidbdigddabbddeeedaaaaaaaaaaaa'+
+      'aeddmejrilfccifffaaaaaaaaaaaagggdeeengdddndbedddaqneggjddggaagdaaaaaaaaaaabdlqriocifiraaaa'+
+      'aaaaaaaaacjdgdddeaddmdicqpedbaadaddgpjddddjaaaaaaaaggppjfcbeeeeeefocicccckjjdjdeeeaaaaeeee'+
+      'eeeeeeeeeeeeeeeeeejmmmnnnnnnnnnnmmmjmmmmmmmmpmmmmqmmmmmmmmmmpmmjkknmnonnnoaaa',
+  };
+  for(const [mode,keys] of Object.entries(inputs)) {
+    let seed=1;
+    const g=new Game(1,mode,()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296));
+    for(const key of keys) {
+      const n='abcdefghijklmnopqrstuvwxyz0'.indexOf(key);
+      if(n>=18) g.bomb();
+      else if(n>=9) g.fire();
+      for(let i=0;i<10;i++) g.step(Math.floor(n/3)%3-1,n%3-1);
+    }
+    assert.deepEqual([g.phase,g.wave,g.lives],['clear',16,mode==='easy'?3:1]);
   }
 });

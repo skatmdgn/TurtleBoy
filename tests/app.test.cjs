@@ -42,7 +42,7 @@ test('offline text matches JSON and both locales have all keys',async()=>{
 test('title, selection, single fire, pause, retry, clear and reload',async()=>{
   const saved={};
   const {run,tap,tick,press}=await boot(saved);
-  tap('Enter','Enter');
+  tap('Enter','Enter','Enter');
   assert.equal(run('page'),'game');
   press('KeyZ');tick(12);press('KeyZ',true);
   assert.equal(run('game.shots.length'),1);
@@ -88,7 +88,7 @@ test('Title.unity logo and buttons, six 24px portraits around the center',async(
   assert.deepEqual(labels.map(a=>a.slice(0,3)),[
     ['시작',128,138],['옵션',128,166],['©2021 DONGBO SOFT',128,201]
   ]);
-  tap('Enter');
+  tap('Enter','Enter');
   for(const [name,x,y] of [['Cat',192,104],['Dog',64,104],['Frog',96,168],
     ['Monkey',160,168],['Mouse',96,40],['Snake',160,40]]) {
     assert.ok(draws.some(a=>a[0]===name+'.png' && a[5]===x-12 && a[6]===y-12 && a[7]===24 && a[8]===24));
@@ -115,7 +115,7 @@ test('title, field, pause and nested options keep the right scene and soundtrack
   const {run,tap,tick}=await boot();
   tap('ArrowDown');
   assert.equal(run('music'),'Turtle Boy');
-  tap('ArrowUp','Enter','Enter');
+  tap('ArrowUp','Enter','Enter','Enter');
   assert.equal(run('music'),"Let's Get Start");
   tap('Escape','Enter');
   assert.equal(run('page'),'options');
@@ -129,7 +129,7 @@ test('title, field, pause and nested options keep the right scene and soundtrack
 });
 test('stage arrows wrap within each row and keep vertical links',async()=>{
   const {run,tap}=await boot();
-  tap('Enter');
+  tap('Enter','Enter');
   for(const [key,next] of [['Up',5],['Right',4],['Right',5],['Left',4],['Down',1],
     ['Left',0],['Right',1],['Right',0],['Down',3],['Right',2],['Left',3],
     ['Left',2],['Down',6],['Right',6],['Left',6]]) {
@@ -137,7 +137,7 @@ test('stage arrows wrap within each row and keep vertical links',async()=>{
     assert.equal(run('cursor'),next);
   }
 });
-test('practice offers standard waves, shield, start and back',async()=>{
+test('practice offers standard waves, shield, start, difficulty and back',async()=>{
   const {run,tap,labels,tick}=await boot();
   tap('KeyX');
   for(const lang of ['ko','en']) {
@@ -146,10 +146,10 @@ test('practice offers standard waves, shield, start and back',async()=>{
     const strings=JSON.parse(read('text.json'))[lang];
     assert.deepEqual(labels.map(l=>l[0]),[
       strings.practice,'< '+strings.wave+' 01 >',strings.shield+'  '+strings.off,
-      strings.menu[0],strings.back,strings.noSave
+      strings.menu[0],'< '+strings.easy+' >',strings.back,strings.noSave
     ]);
-    assert.equal(run('buttons.map(b=>b.i).join()'),'0,1,2,3');
-    assert.equal(run('buttons.every((b,i)=>b.y===80+i*27)'),true);
+    assert.equal(run('buttons.map(b=>b.i).join()'),'0,1,2,3,4');
+    assert.equal(run('buttons.every((b,i)=>b.y===68+i*27)'),true);
   }
   tap('ArrowUp','Enter');
   assert.equal(run('page'),'title');
@@ -180,4 +180,24 @@ test('boss pose priority and Rabbit 16x24 source cells',async()=>{
       assert.deepEqual(draws.at(-1).slice(0,5),[name+'.png',sx,0,16,rabbit?24:16]);
     }
   }
+});
+test('hard survives retries, has its own save, and back revisits difficulty',async()=>{
+  const saved={};
+  const {run,tap}=await boot(saved);
+  tap('Enter');
+  assert.equal(run('page'),'difficulty');
+  tap('ArrowDown','Enter','Escape');
+  assert.equal(run('cursor'),1);
+  tap('Enter','Enter','Escape','KeyR');
+  assert.equal(run('game.difficulty'),'hard');
+  run("game.finish('clear');complete()");
+  const next=await boot(saved);
+  assert.equal(next.run('config.clearCatHard && !config.clearCat'),true);
+  next.tap('KeyX','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowUp','Enter');
+  assert.equal(next.run('game.difficulty'),'hard');
+});
+test('both pickup sprites draw independently',async()=>{
+  const {run,draws}=await boot();
+  run("start(false);game.items=[{type:'life',x:24,y:40},{type:'bomb',x:80,y:100}];drawGame(game)");
+  assert.deepEqual(draws.filter(d=>d[0].startsWith('Pow')).map(d=>d[0]),['Pow2.png','Pow1.png']);
 });

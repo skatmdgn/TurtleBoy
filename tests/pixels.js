@@ -6,7 +6,7 @@ async function checkPixels() {
   await initialized;
   if(!ready) throw Error('Resources');
   const refs={};
-  const names=['Logo','Space','Player/Tboy','Bullet','Enemies/Mon6','SelectBar',
+  const names=['Logo','Space','Player/Tboy','Bullet','Enemies/Mon6','Enemies/Mon2','Enemies/Mon4','Player/Pow1','Player/Pow2','SelectBar',
     'Enemies/Boss/Cat','Enemies/Boss/Dog','Enemies/Boss/Frog','Enemies/Boss/Monkey','Enemies/Boss/Mouse','Enemies/Boss/Snake'];
   await Promise.all(names.map(async name=>{
     const img=new Image();
@@ -18,7 +18,17 @@ async function checkPixels() {
     o.drawImage(img,0,0);
     refs[name.split('/').pop()]=o.getImageData(0,0,c.width,c.height);
   }));
-  const text=[];
+  // Verify the collision masks directly against the original alpha channels.
+  const masks=Object.entries(CatGame.masks).map(([key,bits])=>[key.slice(0,-1),Number(key.at(-1)),bits]);
+  masks.push(['Pow2',0,CatGame.masks.Pow10],['Bullet',1,CatGame.masks.Bullet0]);
+  for(const [name,cell,bits] of masks) {
+    const img=refs[name], width=name==='Bullet'?6:16;
+    for(let y=0;y<bits.length;y++) for(let x=0;x<width;x++) {
+      const alpha=img.data[4*(y*img.width+cell*width+x)+3];
+      if(Boolean(alpha)!==Boolean(bits[y]&(1<<x))) throw Error(name+' mask '+cell+' '+x+','+y);
+    }
+  }
+  const text=[masks.length+' alpha masks OK'];
   let total=0, diff=0;
   const rgba=(img,x,y)=>{
     const k=(y*img.width+x)*4;

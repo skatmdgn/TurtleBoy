@@ -76,7 +76,10 @@ const offlineText = {
       "512 x 448",
       "768 x 672",
       "1024 x 896"
-    ]
+    ],
+    "difficulty": "난이도 선택",
+    "easy": "쉬움",
+    "hard": "어려움"
   },
   "en": {
     "menu": [
@@ -154,6 +157,9 @@ const offlineText = {
       "512 x 448",
       "768 x 672",
       "1024 x 896"
-    ]
+    ],
+    "difficulty": "DIFFICULTY",
+    "easy": "EASY",
+    "hard": "HARD"
   }
 };

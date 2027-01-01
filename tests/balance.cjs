@@ -1,21 +1,20 @@
 // Repeatable control probes, not estimates of human success rates.
-// node tests/balance.cjs [path to an alternate game.js] [runs per profile]
+// node tests/balance.cjs [path to an alternate game.js] [runs per profile] [easy|hard]
 const Game=require(process.argv[2]?require('node:path').resolve(process.argv[2]):'../web/game.js');
 const runs=Number(process.argv[3]||24);
 const dist=(p,q)=>Math.hypot(q.x-p.x,q.y-p.y);
 const angle=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x)-p.a;
 function probe(seed,interval,start) {
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const g=new Game(start);
+  let loot=seed;
+  const g=new Game(start,process.argv[4]||'easy',()=>((loot=Math.imul(loot,22695477)+1>>>0)/4294967296));
   let turn=0,move=0,next=0,arrived=false;
   const losses=[];
   const die=g.die.bind(g);
-  g.die=()=>{
-    const lives=g.lives, p=g.p;
-    const near=s=>dist(s,p)<=s.r+p.r;
-    const reason=g.shots.some(s=>s.hot&&near(s))?'self':g.red.some(near)?'bullet':g.cat?'cat':'mob';
+  g.die=(cause)=>{
+    const lives=g.lives;
     die();
-    if(g.lives<lives) losses.push([g.cat?17:g.wave,reason]);
+    if(g.lives<lives) losses.push([g.cat?17:g.wave,cause||'unknown']);
   };
   while(g.tick<12000 && !['clear','over'].includes(g.phase)) {
     if(g.phase==='boss') arrived=true;
@@ -27,15 +26,18 @@ function probe(seed,interval,start) {
       const threats=targets.concat(g.red,g.shots.filter(s=>s.hot));
       // Extrapolate nearby objects in a straight line, without simulating future inputs.
       const hazards=threats.map(s=>{
-        const v=s===g.cat?0:s.speed||160;
-        return {x:s.x,y:s.y,r:s.r+p.r,dx:s.vx??(v*Math.cos(s.a||0)),dy:s.vy??(v*Math.sin(s.a||0))};
+        const v=s===g.cat?0:s.speed||(g.rules?(g.cat?g.rules.bossRed:g.rules.red):160);
+        return {x:s.x,y:s.y,r:(s.r??(s===g.cat?24:s.size===32?13:6))+(p.r??9),dx:s.vx??(v*Math.cos(s.a||0)),dy:s.vy??(v*Math.sin(s.a||0))};
       });
       let best=-Infinity;
-      const a=target?angle(p,target):0;
+      const goal=g.items?.filter(item=>item.type==='life'||g.bombs<2)
+        .sort((a,b)=>dist(p,a)-dist(p,b))[0];
+      const collect=goal && (!target||dist(p,target)>75) && goal.y<p.y+40;
+      const a=collect?angle(p,{x:goal.x,y:goal.y+12}):target?angle(p,target):0;
       turn=Math.cos(a)>.985?0:Math.sign(Math.sin(a));
       move=0;
       for(const direction of [0,1,-1]) {
-        const dx=80*direction*Math.cos(p.a),dy=80*direction*Math.sin(p.a);
+        const dx=(g.rules?.move||80)*direction*Math.cos(p.a),dy=(g.rules?.move||80)*direction*Math.sin(p.a);
         let gap=60;
         for(const s of hazards) {
           const x=s.x-p.x,y=s.y-p.y,u=s.dx-dx,v=s.dy-dy;
@@ -43,11 +45,12 @@ function probe(seed,interval,start) {
           gap=Math.min(gap,Math.hypot(x+t*u,y+t*v)-s.r);
         }
         const edge=Math.min(p.x+dx*.4,256-p.x-dx*.4,p.y+dy*.4,224-p.y-dy*.4);
-        const score=Math.min(gap,18)-Math.max(0,14-edge)*.5-Math.abs(direction)*2;
+        const approach=collect?5*direction*Math.cos(a):0;
+        const score=approach+Math.min(gap,18)-Math.max(0,14-edge)*.5-Math.abs(direction)*2;
         if(score>best) {best=score;move=direction;}
       }
       if(best<0 && !g.inv && g.bombs && random()<.55) g.bomb();
-      else if(target && Math.cos(a)>.977 && g.shots.length<3 && random()<.85) g.fire();
+      else if(!collect && target && Math.cos(a)>.977 && g.shots.length<3 && random()<.85) g.fire();
     }
     g.step(turn,move);
   }

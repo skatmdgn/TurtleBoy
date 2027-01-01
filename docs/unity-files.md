@@ -14,7 +14,7 @@ Unity 실행 화면을 캡처한 자료는 없다. 원본 PNG에서 예상한 �
 
 - 화면 좌상단 기준 좌표는 (128 + 16X, 112 − 16Y)다. 선택창 중심은 (128,104), Mouse·Snake는 (96,40)·(160,40), Dog·Cat은 (64,104)·(192,104), Frog·Monkey는 (96,168)·(160,168)이다.
 - 출현 변이 위·아래·왼쪽·오른쪽 순일 때 Unity Z는 0°·180°·+90°·−90°다. Canvas에서는 부호를 바꾼다. 일반 16·16·14·14개와 대형 8·8·7·7개가 각각 화면 밖 16px와 24px에서 출발한다.
-- Mon6의 발사점 180개는 로컬 (±0.3, −0.3)이다. 회전 전 중심에서 좌우 4.8px, 아래 4.8px이며 각도도 ±10°로 갈린다. 원본은 1.5초 정지, 적탄 초속 160px이다. 현재 HTML은 정지 시간을 유지하며 일반 적탄을 초속 104px로 조정했다.
+- Mon6의 발사점 180개는 로컬 (±0.3, −0.3)이다. 회전 전 중심에서 좌우 4.8px, 아래 4.8px이며 각도도 ±10°로 갈린다. 원본은 1.5초 정지, 적탄 초속 160px이다. 현재 HTML은 정지 시간을 유지하며 일반 적탄을 쉬움 초속 96px, 어려움 초속 148px로 조정했다.
 - StageCat에 저장된 Mon6 생성기와 Cat_0, Clear는 비활성이다. 생성기의 12웨이브는 Unity에만 보존한다. HTML 연습에서는 본편 16웨이브 또는 Cat 전투를 선택한다.
 - Unity의 초기 탄 풀은 플레이어 10개와 적 8개이며 확장 가능하다. HTML 일반전의 16발 제한, 반사각 처리, 폭탄, HUD, 16웨이브와 Cat 단독전은 별도 설계다. 패드 매핑과 저장도 브라우저에 맞췄다.
 
@@ -77,7 +77,7 @@ Unity 실행 화면을 캡처한 자료는 없다. 원본 PNG에서 예상한 �
 | 53 | `Assets/Resources/Images/Player.meta` | 폴더 · 86df1b21 |
 | 54 | `Assets/Resources/Images/Player/Pow1.png` | HTML 폭탄 아이템 |
 | 55 | `Assets/Resources/Images/Player/Pow1.png.meta` | TextureImporter · 90a01cd8 · filterMode: 0 · spritePixelsToUnits: 24 |
-| 56 | `Assets/Resources/Images/Player/Pow2.png` | 현재 미사용 |
+| 56 | `Assets/Resources/Images/Player/Pow2.png` | HTML 목숨 +1 아이템 |
 | 57 | `Assets/Resources/Images/Player/Pow2.png.meta` | TextureImporter · 4fd8b8cd · filterMode: 0 · spritePixelsToUnits: 24 |
 | 58 | `Assets/Resources/Images/Player/Tboy.png` | 16×24, 시작 중심 (128,176) |
 | 59 | `Assets/Resources/Images/Player/Tboy.png.meta` | TextureImporter · 5d4feaf0 · filterMode: 0 · spritePixelsToUnits: 16 |
